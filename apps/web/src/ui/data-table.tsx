@@ -1,18 +1,31 @@
-import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from "@tanstack/react-table";
+import {
+  type CellData,
+  type ColumnDef,
+  type RowData,
+  tableFeatures,
+  useTable,
+} from "@tanstack/react-table";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
 
-type DataTableProps<TData, TValue> = {
-  columns: ColumnDef<TData, TValue>[];
+// 並び替え・選択などの機能を使わない表示専用テーブルなので、追加の feature は登録しない
+export const dataTableFeatures = tableFeatures({});
+
+export type DataTableColumnDef<
+  TData extends RowData,
+  TValue extends CellData = CellData,
+> = ColumnDef<typeof dataTableFeatures, TData, TValue>;
+
+type DataTableProps<TData extends RowData> = {
+  columns: DataTableColumnDef<TData>[];
   data: TData[];
 };
 
-export function DataTable<TData, TValue>({ columns, data }: DataTableProps<TData, TValue>) {
-  // oxlint-disable-next-line react/incompatible-library -- @tanstack/react-table の useReactTable は React Compiler非対応だが、v8系の標準APIとして利用する
-  const table = useReactTable({
+export function DataTable<TData extends RowData>({ columns, data }: DataTableProps<TData>) {
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (
@@ -22,9 +35,7 @@ export function DataTable<TData, TValue>({ columns, data }: DataTableProps<TData
           <TableRow key={headerGroup.id}>
             {headerGroup.headers.map((header) => (
               <TableHead key={header.id}>
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(header.column.columnDef.header, header.getContext())}
+                {header.isPlaceholder ? null : <table.FlexRender header={header} />}
               </TableHead>
             ))}
           </TableRow>
@@ -33,10 +44,10 @@ export function DataTable<TData, TValue>({ columns, data }: DataTableProps<TData
       <TableBody>
         {table.getRowModel().rows.length ? (
           table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
-              {row.getVisibleCells().map((cell) => (
+            <TableRow key={row.id}>
+              {row.getAllCells().map((cell) => (
                 <TableCell key={cell.id}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  <table.FlexRender cell={cell} />
                 </TableCell>
               ))}
             </TableRow>

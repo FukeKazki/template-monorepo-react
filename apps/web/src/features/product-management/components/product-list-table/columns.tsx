@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@/ui/data-table";
 import type { ProductListItem } from "../../read-model/product-list";
 
-export const columns: ColumnDef<ProductListItem>[] = [
+export const columns: DataTableColumnDef<ProductListItem>[] = [
   {
     accessorKey: "imageUrl",
     header: "画像",
