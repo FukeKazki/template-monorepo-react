@@ -23,11 +23,11 @@
     "db:seed": "wrangler d1 execute DB --local --file=./drizzle/seed.sql"
   },
   "dependencies": {
-    "@hono/standard-validator": "^0.2.3",
+    "@hono/standard-validator": "^0.4.1",
     "@standard-schema/spec": "^1.1.0",
     "better-result": "^3.0.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.24",
+    "hono": "^5.0.0",
     "valibot": "^1.6.0"
   },
   "devDependencies": {
