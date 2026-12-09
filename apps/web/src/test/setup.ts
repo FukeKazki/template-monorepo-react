@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { server } from "@/lib/msw/node";
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: "error" });
+  server.listen({ onUnhandledFrame: "error" });
 });
 
 afterEach(() => {
