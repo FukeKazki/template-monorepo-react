@@ -64,3 +64,13 @@ pnpm deploy    # apps/api → apps/web の順に wrangler deploy
 ```
 
 詳細は [AGENTS.md](AGENTS.md) の「デプロイ」セクションを参照。
+
+## ドキュメント（wiki）
+
+`documents/wiki/` の Markdown を `documents/index.html` で閲覧できる。ブラウザで `documents/index.html` を直接開く（`file://` で可。Markdown / Mermaid のライブラリを CDN から読むためネット接続は必要）。
+
+`index.html` は fetch を使わず、wiki 本文を埋め込んだ `documents/wiki-data.js`（生成物、コミット対象）を読み込む。`documents/wiki/` を更新したら再生成してコミットする。
+
+```bash
+pnpm wiki:build   # documents/wiki/*.md → documents/wiki-data.js
+```

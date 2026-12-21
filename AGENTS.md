@@ -17,6 +17,7 @@ pnpm lint                  # oxlint によるlint（ルート実行、ワーク�
 pnpm format                # oxfmt によるフォーマット
 pnpm format:check          # oxfmt のフォーマットチェック（CI相当）
 pnpm deploy                # apps/api → apps/web の順に wrangler deploy（Service Bindingの参照先を先に用意する必要があるため順序固定）
+pnpm wiki:build            # documents/wiki/*.md を documents/wiki-data.js に埋め込む（documents/index.html が読む。wiki 更新時に再生成してコミット）
 ```
 
 - `apps/web` の `build` / `typecheck` は事前に `codegen`（`tsr generate` によるルート生成 + `@repo/api` の `build:types` によるAPI型定義の出力 + `wrangler types` による `worker-configuration.d.ts` 生成）を実行してから本処理に入る。`build` / `typecheck` は `tsconfig.json`（`src/`）と `tsconfig.worker.json`（`worker/`）の両方を通す。
