@@ -34,18 +34,24 @@ const pages = files.map((file) => {
 
 // 出典（`apps/api/src/index.ts:10` のようなコード片）は wiki の対象コミット時点の行番号なので、
 // 00-about.md の「対象コミット」の GitHub blob へリンクする（読めなければ main）。
-// ビューアはそのコミットに実在するパスだけをリンクにする（存在しないパスを壊れたリンクにしない）。
+// ビューアは実在するパスだけをリンクにする（存在しないパスを壊れたリンクにしない）。
 const repoRoot = join(here, "..");
 const about = pages.find((p) => p.id === "00-about")?.markdown ?? "";
 const sourceRef = about.match(/対象コミット[^`]*`([0-9a-f]{7,40})`/)?.[1] ?? "main";
+// 存在判定は git の追跡ファイル（とその親ディレクトリ）で行う。CI の shallow clone でも同じ結果になるよう、
+// 対象コミットではなく作業ツリーの HEAD を見る。
 const pathExists = (() => {
   try {
-    const listed = execFileSync("git", ["ls-tree", "-r", "-t", "--name-only", sourceRef], {
+    const listed = execFileSync("git", ["ls-files"], {
       cwd: repoRoot,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     });
-    const set = new Set(listed.split("\n").filter(Boolean));
+    const set = new Set();
+    for (const file of listed.split("\n").filter(Boolean)) {
+      const parts = file.split("/");
+      for (let i = 1; i <= parts.length; i++) set.add(parts.slice(0, i).join("/"));
+    }
     return (path) => set.has(path);
   } catch {
     return (path) => existsSync(join(repoRoot, path));
