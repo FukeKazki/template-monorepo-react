@@ -12,7 +12,9 @@
     "test": "pnpm -r run test",
     "lint": "oxlint",
     "format": "oxfmt .",
-    "format:check": "oxfmt --check ."
+    "format:check": "oxfmt --check .",
+    "wiki:build": "node documents/build-wiki.mjs",
+    "wiki:check": "node documents/build-wiki.mjs --check"
   },
   "devDependencies": {
     "oxfmt": "0.83.0",

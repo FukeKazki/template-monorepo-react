@@ -17,6 +17,8 @@ pnpm lint                  # oxlint によるlint（ルート実行、ワーク�
 pnpm format                # oxfmt によるフォーマット
 pnpm format:check          # oxfmt のフォーマットチェック（CI相当）
 pnpm deploy                # apps/api → apps/web の順に wrangler deploy（Service Bindingの参照先を先に用意する必要があるため順序固定）
+pnpm wiki:build            # documents/wiki/*.md を documents/wiki-data.js に埋め込む（documents/index.html が読む。wiki 更新時に再生成してコミット）
+pnpm wiki:check            # documents/wiki-data.js が最新か確認（CI で実行）
 ```
 
 - `apps/web` の `build` / `typecheck` は事前に `codegen`（`tsr generate` によるルート生成 + `@repo/api` の `build:types` によるAPI型定義の出力 + `wrangler types` による `worker-configuration.d.ts` 生成）を実行してから本処理に入る。`build` / `typecheck` は `tsconfig.json`（`src/`）と `tsconfig.worker.json`（`worker/`）の両方を通す。
@@ -30,7 +32,7 @@ pnpm deploy                # apps/api → apps/web の順に wrangler deploy（S
 - D1マイグレーションの適用（ローカル）: `pnpm --filter @repo/api db:migrate` / （リモート）: `pnpm --filter @repo/api db:migrate:remote`（`apps/api/wrangler.jsonc` に実際の `database_id` を設定済みであることが前提。後述）
 - D1へのシード投入（ローカルのみ）: `pnpm --filter @repo/api db:seed`
 
-CI（[ci.yml](.github/workflows/ci.yml)）は `lint` → `format:check` → `typecheck` → `test:unit`（Storybookのplay関数テストは含まない） → `build` の順で実行される。api とweb の契約のズレは `typecheck` が検出する。変更後はこの順でローカル確認するとCI通過の見込みが立てやすい。
+CI（[ci.yml](.github/workflows/ci.yml)）は `lint` → `format:check` → `wiki:check` → `typecheck` → `test:unit`（Storybookのplay関数テストは含まない） → `build` の順で実行される。api とweb の契約のズレは `typecheck` が検出する。変更後はこの順でローカル確認するとCI通過の見込みが立てやすい。
 
 ## アーキテクチャ
 
