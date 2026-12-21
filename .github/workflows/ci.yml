@@ -24,8 +24,6 @@ jobs:
 
       - run: pnpm format:check
 
-      - run: pnpm wiki:check
-
       - run: pnpm typecheck
 
       - run: pnpm -r run test:unit

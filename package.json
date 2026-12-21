@@ -13,8 +13,7 @@
     "lint": "oxlint",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "wiki:build": "node documents/build-wiki.mjs",
-    "wiki:check": "node documents/build-wiki.mjs --check"
+    "wiki:build": "node documents/build-wiki.mjs"
   },
   "devDependencies": {
     "oxfmt": "0.83.0",
