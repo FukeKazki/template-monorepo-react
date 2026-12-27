@@ -1,4 +1,10 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": [".claude/**", "apm.lock.yaml", "documents/wiki-data.js"]
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    "apm.lock.yaml",
+    "skills-lock.json",
+    "documents/wiki-data.js"
+  ]
 }
