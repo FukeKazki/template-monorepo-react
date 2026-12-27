@@ -2,7 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TaggedError } from "better-result";
 import type { InferResponseType } from "hono/client";
 import { apiClient } from "@/lib/hono/client";
-import type { CreateProductRequestDto } from "../dto/product";
+import {
+  type ProductRegisterFormValues,
+  toCreateProductRequestDto,
+} from "../form-model/product-register-form";
 import { productKeys } from "../query/product-queries";
 
 export class CreateProductError extends TaggedError("CreateProductError")<{
@@ -11,8 +14,8 @@ export class CreateProductError extends TaggedError("CreateProductError")<{
 
 type CreateProductOutput = InferResponseType<typeof apiClient.products.$post, 201>;
 
-const postProduct = async (input: CreateProductRequestDto) => {
-  const res = await apiClient.products.$post({ json: input });
+const postProduct = async (values: ProductRegisterFormValues) => {
+  const res = await apiClient.products.$post({ json: toCreateProductRequestDto(values) });
   if (res.status !== 201) {
     throw new CreateProductError({ cause: await res.json() });
   }
@@ -25,7 +28,7 @@ export const useCreateProduct = () => {
     mutateAsync: createProduct,
     isPending: isCreatingProduct,
     error,
-  } = useMutation<CreateProductOutput, CreateProductError, CreateProductRequestDto>({
+  } = useMutation<CreateProductOutput, CreateProductError, ProductRegisterFormValues>({
     mutationFn: postProduct,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: productKeys.list() });

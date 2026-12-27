@@ -1,42 +1,34 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { isValiError } from "valibot";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
-import type { ProductDto, UpdateProductRequestDto } from "../../dto/product";
 import type { ProductId } from "../../dto/product-id";
-import { productDetailQueryOptions } from "../../hooks/use-product-detail";
-import { useUpdateProduct } from "../../mutation/use-update-product";
-import { ProductNotFoundError } from "../../query/product-queries";
 import {
   ProductEditFormSchema,
   type ProductEditFormValues,
-  toProductEditFormValues,
-} from "./schema";
+} from "../../form-model/product-edit-form";
+import { ProductNotFoundError, useProductEditFormValues } from "../../hooks/use-product-detail";
+import { useUpdateProduct } from "../../mutation/use-update-product";
 
 type ProductEditFormProps = {
   productId: ProductId;
 };
 
 export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
-  // 編集の初期値は表示用のReadModelではなくDTOから作るため、selectを通さない
-  const {
-    data: product,
-    error,
-    isPending,
-    refetch,
-  } = useQuery(productDetailQueryOptions(productId));
+  const { data: formValues, error, isPending, refetch } = useProductEditFormValues(productId);
 
   if (isPending) {
     return <p className="text-muted-foreground text-sm">読み込み中...</p>;
   }
 
   // 編集中の再取得が失敗しても入力を失わないよう、errorより先に判定してフォームを出し続ける
-  if (product) {
-    return <ProductEditFormFields key={product.id} product={product} />;
+  if (formValues) {
+    return (
+      <ProductEditFormFields key={productId} productId={productId} defaultValues={formValues} />
+    );
   }
 
   if (error instanceof ProductNotFoundError) {
@@ -59,25 +51,25 @@ export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
 };
 
 type ProductEditFormFieldsProps = {
-  product: ProductDto;
+  productId: ProductId;
+  defaultValues: ProductEditFormValues;
 };
 
-const ProductEditFormFields = ({ product }: ProductEditFormFieldsProps) => {
-  const productId = product.id;
+const ProductEditFormFields = ({ productId, defaultValues }: ProductEditFormFieldsProps) => {
   const { updateProduct, isUpdatingProduct, error: updateError } = useUpdateProduct();
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ProductEditFormValues, unknown, UpdateProductRequestDto>({
+  } = useForm<ProductEditFormValues>({
     resolver: valibotResolver(ProductEditFormSchema),
-    defaultValues: toProductEditFormValues(product),
+    defaultValues,
   });
 
-  const onSubmit = handleSubmit(async (request) => {
+  const onSubmit = handleSubmit(async (values) => {
     try {
-      await updateProduct({ id: productId, ...request });
+      await updateProduct({ id: productId, values });
       await navigate({ to: "/products/$productId", params: { productId } });
     } catch {
       // 送信エラーは useUpdateProduct が返す error で表示するため、ここでは握りつぶす

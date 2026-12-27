@@ -2,19 +2,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TaggedError } from "better-result";
 import type { InferResponseType } from "hono/client";
 import { apiClient } from "@/lib/hono/client";
-import type { UpdateProductRequestDto } from "../dto/product";
 import type { ProductId } from "../dto/product-id";
+import {
+  type ProductEditFormValues,
+  toUpdateProductRequestDto,
+} from "../form-model/product-edit-form";
 import { productKeys } from "../query/product-queries";
 
 export class UpdateProductError extends TaggedError("UpdateProductError")<{
   cause?: unknown;
 }> {}
 
-type UpdateProductInput = UpdateProductRequestDto & { id: ProductId };
+type UpdateProductInput = { id: ProductId; values: ProductEditFormValues };
 type UpdateProductOutput = InferResponseType<(typeof apiClient.products)[":id"]["$put"], 200>;
 
-const putProduct = async ({ id, ...body }: UpdateProductInput) => {
-  const res = await apiClient.products[":id"].$put({ param: { id }, json: body });
+const putProduct = async ({ id, values }: UpdateProductInput) => {
+  const res = await apiClient.products[":id"].$put({
+    param: { id },
+    json: toUpdateProductRequestDto(values),
+  });
   if (res.status !== 200) {
     throw new UpdateProductError({ cause: await res.json() });
   }
