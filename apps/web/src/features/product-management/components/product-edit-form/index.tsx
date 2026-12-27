@@ -1,17 +1,16 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Button } from "@/ui/button";
-import { Input } from "@/ui/input";
-import { Label } from "@/ui/label";
+import { useNavigate } from "@tanstack/react-router";
 import type { ProductId } from "../../dto/product-id";
-import { InvalidProductDetailError, ProductNotFoundError } from "../../error/product-errors";
 import {
   ProductEditFormSchema,
   type ProductEditFormValues,
 } from "../../form-model/product-edit-form";
-import { useProductEditFormValues } from "../../query/use-product-detail";
 import { useUpdateProduct } from "../../mutation/use-update-product";
+import { useProductEditFormValues } from "../../query/use-product-detail";
+import { ProductEditFormError } from "./error";
+import { ProductEditFormLoading } from "./loading";
+import { ProductEditFormPresentation } from "./presentation";
 
 type ProductEditFormProps = {
   productId: ProductId;
@@ -21,7 +20,7 @@ export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
   const { data: formValues, error, isPending, refetch } = useProductEditFormValues(productId);
 
   if (isPending) {
-    return <p className="text-muted-foreground text-sm">読み込み中...</p>;
+    return <ProductEditFormLoading />;
   }
 
   // 編集中の再取得が失敗しても入力を失わないよう、errorより先に判定してフォームを出し続ける
@@ -31,22 +30,7 @@ export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
     );
   }
 
-  if (error instanceof ProductNotFoundError) {
-    return <p className="text-muted-foreground text-sm">{error.message}</p>;
-  }
-
-  if (error instanceof InvalidProductDetailError) {
-    return <p className="text-destructive text-sm">{error.message}</p>;
-  }
-
-  return (
-    <div role="alert" className="flex flex-col items-start gap-2">
-      <p className="text-destructive">{error.message}</p>
-      <Button variant="outline" onClick={() => refetch()}>
-        再試行
-      </Button>
-    </div>
-  );
+  return <ProductEditFormError error={error} onRetry={() => refetch()} />;
 };
 
 type ProductEditFormFieldsProps = {
@@ -76,51 +60,13 @@ const ProductEditFormFields = ({ productId, defaultValues }: ProductEditFormFiel
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <Link
-        to="/products/$productId"
-        params={{ productId }}
-        className="text-primary text-sm underline-offset-4 hover:underline"
-      >
-        ← 商品詳細に戻る
-      </Link>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-edit-name">商品名</Label>
-        <Input id="product-edit-name" aria-invalid={!!errors.name} {...register("name")} />
-        {errors.name && <p className="text-destructive text-sm">{errors.name.message}</p>}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-edit-price">価格</Label>
-        <Input
-          id="product-edit-price"
-          type="number"
-          aria-invalid={!!errors.price}
-          {...register("price", { valueAsNumber: true })}
-        />
-        {errors.price && <p className="text-destructive text-sm">{errors.price.message}</p>}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-edit-image-url">画像URL</Label>
-        <Input
-          id="product-edit-image-url"
-          aria-invalid={!!errors.imageUrl}
-          {...register("imageUrl")}
-        />
-        {errors.imageUrl && <p className="text-destructive text-sm">{errors.imageUrl.message}</p>}
-      </div>
-
-      {updateError && (
-        <div role="alert" className="flex flex-col items-start gap-1">
-          <p className="text-destructive">{updateError.message}</p>
-        </div>
-      )}
-
-      <Button type="submit" disabled={isUpdatingProduct} className="self-start">
-        {isUpdatingProduct ? "更新中..." : "更新する"}
-      </Button>
-    </form>
+    <ProductEditFormPresentation
+      productId={productId}
+      register={register}
+      errors={errors}
+      updateError={updateError}
+      isUpdatingProduct={isUpdatingProduct}
+      onSubmit={onSubmit}
+    />
   );
 };
