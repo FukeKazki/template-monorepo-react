@@ -1,7 +1,6 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { isValiError } from "valibot";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
@@ -10,8 +9,10 @@ import {
   ProductEditFormSchema,
   type ProductEditFormValues,
 } from "../../form-model/product-edit-form";
-import { ProductNotFoundError, useProductEditFormValues } from "../../hooks/use-product-detail";
+import { useProductEditFormValues } from "../../hooks/use-product-detail";
 import { useUpdateProduct } from "../../mutation/use-update-product";
+import { InvalidProductDetailError } from "../../port/fetch-product-detail";
+import { ProductNotFoundError } from "../../port/product-not-found-error";
 
 type ProductEditFormProps = {
   productId: ProductId;
@@ -35,7 +36,7 @@ export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
     return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
   }
 
-  if (isValiError(error)) {
+  if (error instanceof InvalidProductDetailError) {
     return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
   }
 

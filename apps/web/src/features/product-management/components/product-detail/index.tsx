@@ -1,5 +1,4 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { isValiError } from "valibot";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -12,8 +11,10 @@ import {
 } from "@/ui/alert-dialog";
 import { Button } from "@/ui/button";
 import type { ProductId } from "../../dto/product-id";
-import { ProductNotFoundError, useProductDetail } from "../../hooks/use-product-detail";
+import { useProductDetail } from "../../hooks/use-product-detail";
 import { useDeleteProduct } from "../../mutation/use-delete-product";
+import { InvalidProductDetailError } from "../../port/fetch-product-detail";
+import { ProductNotFoundError } from "../../port/product-not-found-error";
 
 type ProductDetailProps = {
   productId: ProductId;
@@ -41,7 +42,7 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
     return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
   }
 
-  if (isValiError(error)) {
+  if (error instanceof InvalidProductDetailError) {
     return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
   }
 

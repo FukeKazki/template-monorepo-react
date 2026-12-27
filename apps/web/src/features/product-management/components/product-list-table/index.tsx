@@ -1,7 +1,7 @@
-import { isValiError } from "valibot";
 import { Button } from "@/ui/button";
 import { DataTable } from "@/ui/data-table";
 import { useProductList } from "../../hooks/use-product-list";
+import { InvalidProductListError } from "../../port/fetch-product-list";
 import { columns } from "./columns";
 
 export const ProductListTable = () => {
@@ -11,7 +11,7 @@ export const ProductListTable = () => {
     return <p className="text-muted-foreground text-sm">読み込み中...</p>;
   }
 
-  if (isValiError(error)) {
+  if (error instanceof InvalidProductListError) {
     return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
   }
 

@@ -1,35 +1,26 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { TaggedError } from "better-result";
-import { apiClient } from "@/lib/hono/client";
+import { type ErrorOf, throwIfError } from "@/lib/tanstack-query/throw-if-error";
 import type { ProductId } from "../dto/product-id";
-import { productKeys } from "../query/product-queries";
-
-export class DeleteProductError extends TaggedError("DeleteProductError")<{
-  cause?: unknown;
-}> {}
+import { useProductRepository } from "../hooks/product-repository-context";
+import type { DeleteProduct } from "../port/delete-product";
+import { productKeys } from "../query/product-keys";
 
 type DeleteProductInput = { id: ProductId };
 
-const deleteProduct = async ({ id }: DeleteProductInput) => {
-  const res = await apiClient.products[":id"].$delete({ param: { id } });
-  if (res.status !== 204) {
-    throw new DeleteProductError({ cause: await res.json() });
-  }
-};
-
 export const useDeleteProduct = () => {
+  const repository = useProductRepository();
   const queryClient = useQueryClient();
   const {
-    mutateAsync: deleteProduct_,
+    mutateAsync: deleteProduct,
     isPending: isDeletingProduct,
     error,
-  } = useMutation<void, DeleteProductError, DeleteProductInput>({
-    mutationFn: deleteProduct,
+  } = useMutation<undefined, ErrorOf<DeleteProduct>, DeleteProductInput>({
+    mutationFn: async ({ id }) => throwIfError(await repository.deleteProduct(id)),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: productKeys.list() });
       queryClient.removeQueries({ queryKey: productKeys.detail(variables.id) });
     },
   });
 
-  return { deleteProduct: deleteProduct_, isDeletingProduct, error };
+  return { deleteProduct, isDeletingProduct, error };
 };
