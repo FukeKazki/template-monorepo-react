@@ -7,6 +7,8 @@ targets:
 dependencies:
   apm:
     - vercel-labs/agent-skills/skills/react-best-practices
+    - open-knowledge-format/open-knowledge-format/skills/okf-generate#dfef2d1572aba0f9a1b7d305f6cf02836b62cce1
+    - open-knowledge-format/open-knowledge-format/skills/okf-consume#dfef2d1572aba0f9a1b7d305f6cf02836b62cce1
   mcp:
     - "@playwright/mcp@latest"
     - microsoft/playwright-mcp
