@@ -65,6 +65,10 @@ pnpm deploy    # apps/api → apps/web の順に wrangler deploy
 
 詳細は [AGENTS.md](AGENTS.md) の「デプロイ」セクションを参照。
 
+## ドメイン知識
+
+業務の用語、ルール、操作の定義は [documents/knowledge/](documents/knowledge/index.md) に [OKF](https://github.com/open-knowledge-format/open-knowledge-format)（YAML frontmatter 付きの Markdown）形式で置く。書き方は [documents/knowledge/README.md](documents/knowledge/README.md) を参照。
+
 ## ドキュメント（wiki）
 
 `documents/wiki/` の Markdown を `documents/index.html` で閲覧できる。ブラウザで `documents/index.html` を直接開く（`file://` で可。Markdown / Mermaid のライブラリを CDN から読むためネット接続は必要）。

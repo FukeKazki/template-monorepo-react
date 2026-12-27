@@ -35,6 +35,14 @@ pnpm wiki:build            # documents/wiki/*.md を documents/wiki-data.js に�
 
 CI（[ci.yml](.github/workflows/ci.yml)）は `lint` → `format:check` → `typecheck` → `test:unit`（Storybookのplay関数テストは含まない） → `build` の順で実行される。api とweb の契約のズレは `typecheck` が検出する。変更後はこの順でローカル確認するとCI通過の見込みが立てやすい。
 
+## ドメイン知識
+
+業務の用語、ルール、操作の定義は `documents/knowledge/` に [OKF](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md) 形式で置く。
+
+- 機能の仕様に関わる作業では、先に [documents/knowledge/index.md](documents/knowledge/index.md) から関係する概念を読む。書かれていない仕様や未決事項は、推測で決めずにユーザーに確認する。
+- 用語、業務ルール、操作の意味を変えたら、同じ変更の中で `documents/knowledge/` も更新する。書き方は [documents/knowledge/README.md](documents/knowledge/README.md) に従う。
+- 追加・変更には `/okf-generate`、内容の参照には `/okf-consume` の skill を使う。どちらも `apm` で導入した外部の skill なので、直接編集しない。
+
 ## アーキテクチャ
 
 pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`（[pnpm-workspace.yaml](pnpm-workspace.yaml)）で、現状 `apps/web`（React SPA）と `apps/api`（Cloudflare Workers 上の Hono APIサーバー）の2つ。両者は **Hono RPC の型（`apps/api` が export する `AppType`）だけを介して繋がる**（ランタイムコードの共有はしない）。
