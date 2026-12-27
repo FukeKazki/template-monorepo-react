@@ -7,9 +7,6 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { mswLoader } from "msw-storybook-addon/csf3";
-import { ProductRepositoryProvider } from "../src/features/product-management/hooks/product-repository-context";
-import { createProductRepository } from "../src/features/product-management/repo";
-import { apiClient } from "../src/lib/hono/client";
 import { handlers } from "../src/lib/msw/handlers";
 import "../src/index.css";
 
@@ -23,17 +20,6 @@ function withQueryClient(Story: React.ComponentType) {
     <QueryClientProvider client={queryClient}>
       <Story />
     </QueryClientProvider>
-  );
-}
-
-// 通信はMSWが受けるため、本番と同じ実装を渡す
-const productRepository = createProductRepository(apiClient);
-
-function withProductRepository(Story: React.ComponentType) {
-  return (
-    <ProductRepositoryProvider repository={productRepository}>
-      <Story />
-    </ProductRepositoryProvider>
   );
 }
 
@@ -59,7 +45,7 @@ const preview: Preview = {
     msw: handlers,
   },
   loaders: [mswLoader()],
-  decorators: [withProductRepository, withQueryClient, withRouter],
+  decorators: [withQueryClient, withRouter],
 };
 
 export default preview;

@@ -5,24 +5,23 @@ import {
   type ProductRegisterFormValues,
   toCreateProductRequestDto,
 } from "../form-model/product-register-form";
-import { useProductRepository } from "../hooks/product-repository-context";
 import type { CreateProduct } from "../port/create-product";
 import { productKeys } from "../query/product-keys";
+import { createProduct } from "../repo/create-product";
 
 export const useCreateProduct = () => {
-  const repository = useProductRepository();
   const queryClient = useQueryClient();
-  const {
-    mutateAsync: createProduct,
-    isPending: isCreatingProduct,
-    error,
-  } = useMutation<ProductDto, ErrorOf<CreateProduct>, ProductRegisterFormValues>({
+  const { mutateAsync, isPending, error } = useMutation<
+    ProductDto,
+    ErrorOf<CreateProduct>,
+    ProductRegisterFormValues
+  >({
     mutationFn: async (values) =>
-      throwIfError(await repository.createProduct(toCreateProductRequestDto(values))),
+      throwIfError(await createProduct(toCreateProductRequestDto(values))),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: productKeys.list() });
     },
   });
 
-  return { createProduct, isCreatingProduct, error };
+  return { createProduct: mutateAsync, isCreatingProduct: isPending, error };
 };

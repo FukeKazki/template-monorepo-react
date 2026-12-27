@@ -3,7 +3,6 @@
 import { http, HttpResponse } from "msw";
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { apiClient } from "@/lib/hono/client";
 import { defaultProducts } from "@/lib/msw/handlers";
 import { server } from "@/lib/msw/node";
 import { ProductIdSchema } from "../dto/product-id";
@@ -13,9 +12,12 @@ import { FetchProductDetailError, InvalidProductDetailError } from "../port/fetc
 import { FetchProductListError, InvalidProductListError } from "../port/fetch-product-list";
 import { ProductNotFoundError } from "../port/product-not-found-error";
 import { UpdateProductError } from "../port/update-product";
-import { createProductRepository } from "./index";
+import { createProduct } from "./create-product";
+import { deleteProduct } from "./delete-product";
+import { fetchProductDetail } from "./fetch-product-detail";
+import { fetchProductList } from "./fetch-product-list";
+import { updateProduct } from "./update-product";
 
-const repository = createProductRepository(apiClient);
 const id = v.parse(ProductIdSchema, "1");
 const unknownId = v.parse(ProductIdSchema, "unknown");
 const request = { name: "新商品", price: 1000, imageUrl: "https://example.com/new.jpg" };
@@ -26,7 +28,7 @@ const operations = [
     name: "fetchProductList",
     method: "get",
     path: "/api/products",
-    run: () => repository.fetchProductList(),
+    run: () => fetchProductList(),
     expected: defaultProducts,
     failure: FetchProductListError,
     invalidBody: [defaultProducts[0]!, invalidProduct],
@@ -36,7 +38,7 @@ const operations = [
     name: "fetchProductDetail",
     method: "get",
     path: "/api/products/:id",
-    run: () => repository.fetchProductDetail(id),
+    run: () => fetchProductDetail(id),
     expected: defaultProducts[0],
     failure: FetchProductDetailError,
     invalidBody: invalidProduct,
@@ -46,7 +48,7 @@ const operations = [
     name: "createProduct",
     method: "post",
     path: "/api/products",
-    run: () => repository.createProduct(request),
+    run: () => createProduct(request),
     expected: { ...request, id: expect.any(String) },
     failure: CreateProductError,
     invalidBody: invalidProduct,
@@ -56,7 +58,7 @@ const operations = [
     name: "updateProduct",
     method: "put",
     path: "/api/products/:id",
-    run: () => repository.updateProduct(id, request),
+    run: () => updateProduct(id, request),
     expected: { ...request, id },
     failure: UpdateProductError,
     invalidBody: invalidProduct,
@@ -66,7 +68,7 @@ const operations = [
     name: "deleteProduct",
     method: "delete",
     path: "/api/products/:id",
-    run: () => repository.deleteProduct(id),
+    run: () => deleteProduct(id),
     expected: undefined,
     failure: DeleteProductError,
   },
@@ -106,9 +108,9 @@ describe.each(operations)("$name", ({ method, path, run, expected, failure, ...r
 
 describe("存在しない商品", () => {
   it.each([
-    ["fetchProductDetail", () => repository.fetchProductDetail(unknownId)],
-    ["updateProduct", () => repository.updateProduct(unknownId, request)],
-    ["deleteProduct", () => repository.deleteProduct(unknownId)],
+    ["fetchProductDetail", () => fetchProductDetail(unknownId)],
+    ["updateProduct", () => updateProduct(unknownId, request)],
+    ["deleteProduct", () => deleteProduct(unknownId)],
   ])("%s は404でProductNotFoundErrorを返す", async (_name, run) => {
     const result = await run();
 
