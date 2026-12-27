@@ -25,6 +25,10 @@
               {
                 "group": ["**/repo", "**/repo/**"],
                 "message": "query/ か mutation/ のフックを使う"
+              },
+              {
+                "group": ["**/dto", "**/dto/*", "!**/dto/*-id"],
+                "message": "read-model/ か form-model/ の型を使う（dto/ から使えるのはIDだけ）"
               }
             ]
           }
