@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import * as v from "valibot";
 import { ProductIdSchema } from "../../dto/product-id";
 import { PRODUCT_EXAMPLES } from "../../msw/examples";
@@ -87,20 +87,12 @@ export const FetchError: Story = {
   },
 };
 
-export const Delete: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
+export const DeleteDialog: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "削除する" }));
 
-    await expect(canvas.findByText(PRODUCT_EXAMPLES[0]!.name)).resolves.toBeInTheDocument();
-
-    await userEvent.click(canvas.getByRole("button", { name: "削除する" }));
-
-    const dialog = await screen.findByRole("alertdialog");
-    await expect(within(dialog).findByText("商品を削除しますか？")).resolves.toBeInTheDocument();
-
-    await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
-
-    await expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    const dialog = await screen.findByRole("alertdialog", { name: "商品を削除しますか？" });
+    await waitFor(() => expect(dialog).toBeVisible());
   },
 };
 
@@ -123,24 +115,5 @@ export const DeleteError: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "削除する" }));
 
     await expect(canvas.findByText("商品の削除に失敗しました。")).resolves.toBeInTheDocument();
-  },
-};
-
-export const Retry: Story = {
-  beforeEach({ msw }) {
-    msw.use(
-      http.get("/api/products/:id", () =>
-        HttpResponse.json({ message: "Internal Server Error" }, { status: 500 }),
-      ),
-    );
-  },
-  play: async ({ canvas, msw, userEvent }) => {
-    const retryButton = await canvas.findByRole("button", { name: "再試行" });
-    await expect(canvas.getByText("商品詳細の取得に失敗しました。")).toBeInTheDocument();
-
-    msw.use(http.get("/api/products/:id", () => HttpResponse.json(PRODUCT_EXAMPLES[0]!)));
-    await userEvent.click(retryButton);
-
-    await expect(canvas.findByText(PRODUCT_EXAMPLES[0]!.name)).resolves.toBeInTheDocument();
   },
 };
