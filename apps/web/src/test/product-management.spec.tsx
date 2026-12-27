@@ -152,3 +152,49 @@ it.each([
   await expect(screen.findByText(message)).resolves.toBeInTheDocument();
   expect(onFetch).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  { screenName: "一覧", path: "/", api: "/api/products", success: [...PRODUCT_EXAMPLES] },
+  {
+    screenName: "詳細",
+    path: `/products/${target.id}`,
+    api: "/api/products/:id",
+    success: target,
+  },
+  {
+    screenName: "編集フォーム",
+    path: `/products/${target.id}/edit`,
+    api: "/api/products/:id",
+    success: target,
+  },
+])("$screenName の取得に失敗しても、再試行ボタンで表示できる", async ({ path, api, success }) => {
+  server.use(http.get(api, () => HttpResponse.json({ message: "error" }, { status: 500 })));
+  openApp(path);
+  const retryButton = await screen.findByRole("button", { name: "再試行" });
+
+  server.use(http.get(api, () => HttpResponse.json(success)));
+  await userEvent.click(retryButton);
+
+  await vi.waitFor(() =>
+    expect(
+      screen.queryByText(target.name) ?? screen.queryByDisplayValue(target.name),
+    ).toBeInTheDocument(),
+  );
+  expect(screen.queryByRole("button", { name: "再試行" })).not.toBeInTheDocument();
+});
+
+it("編集中の再取得でサーバーの値が変わっていても、入力中の値を消さない", async () => {
+  const { queryClient } = openApp(`/products/${target.id}/edit`);
+  const nameInput = await screen.findByLabelText("商品名");
+  await userEvent.clear(nameInput);
+  await userEvent.type(nameInput, "入力中の商品名");
+
+  const onFetch = vi.fn(() => HttpResponse.json({ ...target, name: "サーバーの新しい値" }));
+  server.use(http.get("/api/products/:id", onFetch));
+  await queryClient.refetchQueries();
+  expect(onFetch).toHaveBeenCalledTimes(1);
+
+  // 取得の完了直後は画面に未反映のため、入力を続けて反映後の値を確かめる
+  await userEvent.type(screen.getByLabelText("商品名"), "の続き");
+  expect(screen.getByLabelText("商品名")).toHaveValue("入力中の商品名の続き");
+});
