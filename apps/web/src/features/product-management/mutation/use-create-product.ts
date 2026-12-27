@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type ErrorOf, throwIfError } from "@/lib/tanstack-query/throw-if-error";
+import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
 import {
   type ProductRegisterFormValues,
   toCreateProductRequestDto,

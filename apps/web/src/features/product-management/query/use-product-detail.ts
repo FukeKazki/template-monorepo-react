@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { type ErrorOf, throwIfError } from "@/lib/tanstack-query/throw-if-error";
+import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
 import type { ProductDto } from "../dto/product";
 import type { ProductId } from "../dto/product-id";
 import {
