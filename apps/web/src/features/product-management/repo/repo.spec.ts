@@ -3,7 +3,6 @@
 import { http, HttpResponse } from "msw";
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { defaultProducts } from "@/lib/msw/handlers";
 import { server } from "@/lib/msw/node";
 import { ProductIdSchema } from "../dto/product-id";
 import {
@@ -16,6 +15,7 @@ import {
   ProductNotFoundError,
   UpdateProductError,
 } from "../error/product-errors";
+import { PRODUCT_EXAMPLES } from "../msw/examples";
 import { createProduct } from "./create-product";
 import { deleteProduct } from "./delete-product";
 import { fetchProductDetail } from "./fetch-product-detail";
@@ -25,7 +25,7 @@ import { updateProduct } from "./update-product";
 const id = v.parse(ProductIdSchema, "1");
 const unknownId = v.parse(ProductIdSchema, "unknown");
 const request = { name: "新商品", price: 1000, imageUrl: "https://example.com/new.jpg" };
-const invalidProduct = { ...defaultProducts[0]!, imageUrl: "invalid-url" };
+const invalidProduct = { ...PRODUCT_EXAMPLES[0]!, imageUrl: "invalid-url" };
 
 const operations = [
   {
@@ -33,9 +33,9 @@ const operations = [
     method: "get",
     path: "/api/products",
     run: () => fetchProductList(),
-    expected: defaultProducts,
+    expected: PRODUCT_EXAMPLES,
     failure: FetchProductListError,
-    invalidBody: [defaultProducts[0]!, invalidProduct],
+    invalidBody: [PRODUCT_EXAMPLES[0]!, invalidProduct],
     invalid: InvalidProductListError,
   },
   {
@@ -43,7 +43,7 @@ const operations = [
     method: "get",
     path: "/api/products/:id",
     run: () => fetchProductDetail(id),
-    expected: defaultProducts[0],
+    expected: PRODUCT_EXAMPLES[0],
     failure: FetchProductDetailError,
     invalidBody: invalidProduct,
     invalid: InvalidProductDetailError,

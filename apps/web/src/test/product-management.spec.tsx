@@ -5,22 +5,20 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, expect, it, vi } from "vitest";
-import { defaultProducts } from "@/lib/msw/handlers";
+import { PRODUCT_EXAMPLES, type ProductResponse } from "@/features/product-management/msw/examples";
 import { server } from "@/lib/msw/node";
 import { routeTree } from "@/routeTree.gen";
 
-type Product = (typeof defaultProducts)[number];
-
-const target = defaultProducts[0]!;
-const other = defaultProducts[1]!;
+const target = PRODUCT_EXAMPLES[0]!;
+const other = PRODUCT_EXAMPLES[1]!;
 
 // 登録・更新・削除の結果を次の取得に反映するサーバー
 const useStatefulServer = () => {
-  let products: Product[] = [...defaultProducts];
+  let products: ProductResponse[] = [...PRODUCT_EXAMPLES];
   server.use(
     http.get("/api/products", () => HttpResponse.json(products)),
     http.post("/api/products", async ({ request }) => {
-      const product = { id: "new", ...((await request.json()) as Omit<Product, "id">) };
+      const product = { id: "new", ...((await request.json()) as Omit<ProductResponse, "id">) };
       products = [...products, product];
       return HttpResponse.json(product, { status: 201 });
     }),
@@ -33,7 +31,7 @@ const useStatefulServer = () => {
     http.put("/api/products/:id", async ({ params, request }) => {
       const product = {
         id: String(params["id"]),
-        ...((await request.json()) as Omit<Product, "id">),
+        ...((await request.json()) as Omit<ProductResponse, "id">),
       };
       products = products.map((current) => (current.id === product.id ? product : current));
       return HttpResponse.json(product);

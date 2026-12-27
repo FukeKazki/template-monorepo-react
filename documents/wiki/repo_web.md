@@ -92,13 +92,17 @@ shadcn/ui 由来で、`@base-ui/react` を土台にしています。`button.tsx
 ## 5. API クライアントと MSW
 
 - `lib/hono/client.ts`: `hc<AppType>` で `apiClient` を生成。baseURL は `VITE_API_BASE_URL`、未設定なら `${window.location.origin}/api`。`fetch` は MSW によるパッチ後の `globalThis.fetch` を使うよう遅延解決します。
-- `lib/msw/handlers.ts`: `defaultProducts`（3 件）と `/api/products` 系の 5 ハンドラ。レスポンスの形は `InferResponseType` で API の型に縛られ、API のスキーマ変更が型エラーになります。
+- `features/product-management/msw/examples.ts`: 例データ `PRODUCT_EXAMPLES`（3 件）。形は `InferResponseType` で API の型に縛られ、API のスキーマ変更が型エラーになります。
+- `features/product-management/msw/handlers.ts`: `/api/products` 系の 5 ハンドラ `productHandlers`。状態を持たず、登録・更新・削除の結果は次の取得に反映しません。
+- `lib/msw/handlers.ts`: 各 feature のハンドラを `handlers` に登録するだけのファイルです。
 - `lib/msw/browser.ts`（`setupWorker`）、`lib/msw/node.ts`（`setupServer`）が同じハンドラを共有します。
 - `public/mockServiceWorker.js` は MSW が生成するファイルで、手で編集しない前提です（ファイル内コメントに明記）。`package.json` の `msw.workerDirectory` が `public` を指します。
 
 ```mermaid
 flowchart LR
-    H["handlers.ts"] --> B["browser.ts → dev-entry.ts (開発サーバー)"]
+    E["features/*/msw/examples.ts"] --> F["features/*/msw/handlers.ts"]
+    F --> H["lib/msw/handlers.ts"]
+    H --> B["browser.ts → dev-entry.ts (開発サーバー)"]
     H --> N["node.ts → test/setup.ts (unit)"]
     H --> S[".storybook/preview.tsx (msw-storybook-addon)"]
 ```

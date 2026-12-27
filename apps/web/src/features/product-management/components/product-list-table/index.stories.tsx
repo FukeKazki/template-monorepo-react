@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { delay, http, HttpResponse } from "msw";
 import { expect, within } from "storybook/test";
-import { defaultProducts } from "@/lib/msw/handlers";
+import { PRODUCT_EXAMPLES } from "../../msw/examples";
 import { ProductListTable } from "./index";
 
 const meta = {
@@ -17,7 +17,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    for (const product of defaultProducts) {
+    for (const product of PRODUCT_EXAMPLES) {
       await expect(canvas.findByText(product.name)).resolves.toBeInTheDocument();
     }
   },
@@ -28,7 +28,7 @@ export const Loading: Story = {
     msw.use(
       http.get("/api/products", async () => {
         await delay("infinite");
-        return HttpResponse.json(defaultProducts);
+        return HttpResponse.json(PRODUCT_EXAMPLES);
       }),
     );
   },
@@ -55,8 +55,8 @@ export const InvalidData: Story = {
     msw.use(
       http.get("/api/products", () =>
         HttpResponse.json([
-          ...defaultProducts,
-          { ...defaultProducts[0]!, imageUrl: "invalid-url" },
+          ...PRODUCT_EXAMPLES,
+          { ...PRODUCT_EXAMPLES[0]!, imageUrl: "invalid-url" },
         ]),
       ),
     );
@@ -97,9 +97,9 @@ export const Retry: Story = {
     const retryButton = await canvas.findByRole("button", { name: "再試行" });
     await expect(canvas.getByText("商品一覧の取得に失敗しました。")).toBeInTheDocument();
 
-    msw.use(http.get("/api/products", () => HttpResponse.json(defaultProducts)));
+    msw.use(http.get("/api/products", () => HttpResponse.json(PRODUCT_EXAMPLES)));
     await userEvent.click(retryButton);
 
-    await expect(canvas.findByText(defaultProducts[0]!.name)).resolves.toBeInTheDocument();
+    await expect(canvas.findByText(PRODUCT_EXAMPLES[0]!.name)).resolves.toBeInTheDocument();
   },
 };
