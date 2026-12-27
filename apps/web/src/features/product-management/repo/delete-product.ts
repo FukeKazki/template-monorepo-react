@@ -1,8 +1,10 @@
 import { apiClient } from "@/lib/hono/client";
-import { type DeleteProduct, DeleteProductError } from "../port/delete-product";
-import { ProductNotFoundError } from "../port/product-not-found-error";
+import type { ProductId } from "../dto/product-id";
+import { DeleteProductError, ProductNotFoundError } from "../error/product-errors";
 
-export const deleteProduct: DeleteProduct = async (id) => {
+export const deleteProduct = async (
+  id: ProductId,
+): Promise<undefined | ProductNotFoundError | DeleteProductError> => {
   try {
     const res = await apiClient.products[":id"].$delete({ param: { id } });
     if (res.status === 404) {

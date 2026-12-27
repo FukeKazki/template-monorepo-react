@@ -1,7 +1,10 @@
 import { apiClient } from "@/lib/hono/client";
-import { type CreateProduct, CreateProductError } from "../port/create-product";
+import type { CreateProductRequestDto } from "../dto/product";
+import { CreateProductError } from "../error/product-errors";
 
-export const createProduct: CreateProduct = async (request) => {
+export const createProduct = async (
+  request: CreateProductRequestDto,
+): Promise<undefined | CreateProductError> => {
   try {
     const res = await apiClient.products.$post({ json: request });
     if (res.status !== 201) {

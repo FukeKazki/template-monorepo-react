@@ -1,8 +1,12 @@
 import { apiClient } from "@/lib/hono/client";
-import { ProductNotFoundError } from "../port/product-not-found-error";
-import { type UpdateProduct, UpdateProductError } from "../port/update-product";
+import type { UpdateProductRequestDto } from "../dto/product";
+import type { ProductId } from "../dto/product-id";
+import { ProductNotFoundError, UpdateProductError } from "../error/product-errors";
 
-export const updateProduct: UpdateProduct = async (id, request) => {
+export const updateProduct = async (
+  id: ProductId,
+  request: UpdateProductRequestDto,
+): Promise<undefined | ProductNotFoundError | UpdateProductError> => {
   try {
     const res = await apiClient.products[":id"].$put({ param: { id }, json: request });
     if (res.status === 404) {

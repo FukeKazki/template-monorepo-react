@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
 import type { ProductId } from "../dto/product-id";
-import type { DeleteProduct } from "../port/delete-product";
 import { productKeys } from "../query/product-keys";
 import { deleteProduct } from "../repo/delete-product";
 
@@ -11,7 +10,7 @@ export const useDeleteProduct = () => {
   const queryClient = useQueryClient();
   const { mutateAsync, isPending, error } = useMutation<
     undefined,
-    ErrorOf<DeleteProduct>,
+    ErrorOf<typeof deleteProduct>,
     DeleteProductInput
   >({
     mutationFn: async ({ id }) => throwIfError(await deleteProduct(id)),

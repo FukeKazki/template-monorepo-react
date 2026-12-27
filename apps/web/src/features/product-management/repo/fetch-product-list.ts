@@ -1,13 +1,11 @@
 import * as v from "valibot";
 import { apiClient } from "@/lib/hono/client";
-import { ProductListDtoSchema } from "../dto/product";
-import {
-  type FetchProductList,
-  FetchProductListError,
-  InvalidProductListError,
-} from "../port/fetch-product-list";
+import { type ProductDto, ProductListDtoSchema } from "../dto/product";
+import { FetchProductListError, InvalidProductListError } from "../error/product-errors";
 
-export const fetchProductList: FetchProductList = async () => {
+export const fetchProductList = async (): Promise<
+  ProductDto[] | InvalidProductListError | FetchProductListError
+> => {
   try {
     const res = await apiClient.products.$get();
     if (res.status !== 200) {

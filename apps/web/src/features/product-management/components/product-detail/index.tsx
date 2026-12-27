@@ -11,10 +11,9 @@ import {
 } from "@/ui/alert-dialog";
 import { Button } from "@/ui/button";
 import type { ProductId } from "../../dto/product-id";
+import { InvalidProductDetailError, ProductNotFoundError } from "../../error/product-errors";
 import { useProductDetail } from "../../query/use-product-detail";
 import { useDeleteProduct } from "../../mutation/use-delete-product";
-import { InvalidProductDetailError } from "../../port/fetch-product-detail";
-import { ProductNotFoundError } from "../../port/product-not-found-error";
 
 type ProductDetailProps = {
   productId: ProductId;

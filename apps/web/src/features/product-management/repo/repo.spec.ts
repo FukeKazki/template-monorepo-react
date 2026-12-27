@@ -6,12 +6,16 @@ import { describe, expect, it } from "vitest";
 import { defaultProducts } from "@/lib/msw/handlers";
 import { server } from "@/lib/msw/node";
 import { ProductIdSchema } from "../dto/product-id";
-import { CreateProductError } from "../port/create-product";
-import { DeleteProductError } from "../port/delete-product";
-import { FetchProductDetailError, InvalidProductDetailError } from "../port/fetch-product-detail";
-import { FetchProductListError, InvalidProductListError } from "../port/fetch-product-list";
-import { ProductNotFoundError } from "../port/product-not-found-error";
-import { UpdateProductError } from "../port/update-product";
+import {
+  CreateProductError,
+  DeleteProductError,
+  FetchProductDetailError,
+  FetchProductListError,
+  InvalidProductDetailError,
+  InvalidProductListError,
+  ProductNotFoundError,
+  UpdateProductError,
+} from "../error/product-errors";
 import { createProduct } from "./create-product";
 import { deleteProduct } from "./delete-product";
 import { fetchProductDetail } from "./fetch-product-detail";

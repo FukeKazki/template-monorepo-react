@@ -2,17 +2,16 @@ import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-que
 import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
 import type { ProductDto } from "../dto/product";
 import type { ProductId } from "../dto/product-id";
+import { InvalidProductDetailError, ProductNotFoundError } from "../error/product-errors";
 import {
   type ProductEditFormValues,
   toProductEditFormValues,
 } from "../form-model/product-edit-form";
-import { type FetchProductDetail, InvalidProductDetailError } from "../port/fetch-product-detail";
-import { ProductNotFoundError } from "../port/product-not-found-error";
 import { productKeys } from "./product-keys";
 import { type ProductDetail, toProductDetail } from "../read-model/product-detail";
 import { fetchProductDetail } from "../repo/fetch-product-detail";
 
-type ProductDetailError = ErrorOf<FetchProductDetail>;
+type ProductDetailError = ErrorOf<typeof fetchProductDetail>;
 
 // 下のフックはすべてこのクエリを使い、キャッシュのDTOを共有する
 const productDetailQueryOptions = (id: ProductId) =>

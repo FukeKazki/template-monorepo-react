@@ -4,7 +4,6 @@ import {
   type ProductRegisterFormValues,
   toCreateProductRequestDto,
 } from "../form-model/product-register-form";
-import type { CreateProduct } from "../port/create-product";
 import { productKeys } from "../query/product-keys";
 import { createProduct } from "../repo/create-product";
 
@@ -12,7 +11,7 @@ export const useCreateProduct = () => {
   const queryClient = useQueryClient();
   const { mutateAsync, isPending, error } = useMutation<
     undefined,
-    ErrorOf<CreateProduct>,
+    ErrorOf<typeof createProduct>,
     ProductRegisterFormValues
   >({
     mutationFn: async (values) =>

@@ -5,7 +5,6 @@ import {
   type ProductEditFormValues,
   toUpdateProductRequestDto,
 } from "../form-model/product-edit-form";
-import type { UpdateProduct } from "../port/update-product";
 import { productKeys } from "../query/product-keys";
 import { updateProduct } from "../repo/update-product";
 
@@ -15,7 +14,7 @@ export const useUpdateProduct = () => {
   const queryClient = useQueryClient();
   const { mutateAsync, isPending, error } = useMutation<
     undefined,
-    ErrorOf<UpdateProduct>,
+    ErrorOf<typeof updateProduct>,
     UpdateProductInput
   >({
     mutationFn: async ({ id, values }) =>

@@ -1,12 +1,12 @@
 import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
 import type { ProductDto } from "../dto/product";
-import { type FetchProductList, InvalidProductListError } from "../port/fetch-product-list";
+import { InvalidProductListError } from "../error/product-errors";
 import { productKeys } from "./product-keys";
 import { type ProductListItem, toProductList } from "../read-model/product-list";
 import { fetchProductList } from "../repo/fetch-product-list";
 
-type ProductListError = ErrorOf<FetchProductList>;
+type ProductListError = ErrorOf<typeof fetchProductList>;
 
 const productListQueryOptions = () =>
   queryOptions<ProductDto[], ProductListError, ProductDto[], ReturnType<typeof productKeys.list>>({

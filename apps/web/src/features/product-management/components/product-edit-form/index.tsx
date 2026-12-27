@@ -5,14 +5,13 @@ import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import type { ProductId } from "../../dto/product-id";
+import { InvalidProductDetailError, ProductNotFoundError } from "../../error/product-errors";
 import {
   ProductEditFormSchema,
   type ProductEditFormValues,
 } from "../../form-model/product-edit-form";
 import { useProductEditFormValues } from "../../query/use-product-detail";
 import { useUpdateProduct } from "../../mutation/use-update-product";
-import { InvalidProductDetailError } from "../../port/fetch-product-detail";
-import { ProductNotFoundError } from "../../port/product-not-found-error";
 
 type ProductEditFormProps = {
   productId: ProductId;

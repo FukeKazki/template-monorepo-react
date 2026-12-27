@@ -1,7 +1,7 @@
 import { Button } from "@/ui/button";
 import { DataTable } from "@/ui/data-table";
+import { InvalidProductListError } from "../../error/product-errors";
 import { useProductList } from "../../query/use-product-list";
-import { InvalidProductListError } from "../../port/fetch-product-list";
 import { columns } from "./columns";
 
 export const ProductListTable = () => {

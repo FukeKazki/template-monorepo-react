@@ -6,7 +6,7 @@ export type ErrorOf<TFn extends (...args: never[]) => Promise<unknown>> = Extrac
   Error
 >;
 
-// portが値として返すエラーを、TanStack Queryが要求するthrowベースの契約に変換する
+// repo/ の関数が値として返すエラーを、TanStack Queryが要求するthrowベースの契約に変換する
 export const throwIfError = <TResult>(result: TResult): Exclude<TResult, Error> => {
   if (isTaggedError(result)) {
     throw result;
