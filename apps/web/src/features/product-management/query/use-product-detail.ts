@@ -7,7 +7,7 @@ import {
   toProductEditFormValues,
 } from "../form-model/product-edit-form";
 import type { FetchProductDetail } from "../port/fetch-product-detail";
-import { productKeys } from "../query/product-keys";
+import { productKeys } from "./product-keys";
 import { type ProductDetail, toProductDetail } from "../read-model/product-detail";
 import { fetchProductDetail } from "../repo/fetch-product-detail";
 

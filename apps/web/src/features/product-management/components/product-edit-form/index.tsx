@@ -9,7 +9,7 @@ import {
   ProductEditFormSchema,
   type ProductEditFormValues,
 } from "../../form-model/product-edit-form";
-import { useProductEditFormValues } from "../../hooks/use-product-detail";
+import { useProductEditFormValues } from "../../query/use-product-detail";
 import { useUpdateProduct } from "../../mutation/use-update-product";
 import { InvalidProductDetailError } from "../../port/fetch-product-detail";
 import { ProductNotFoundError } from "../../port/product-not-found-error";

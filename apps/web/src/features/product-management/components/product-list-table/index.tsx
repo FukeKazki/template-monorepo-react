@@ -1,6 +1,6 @@
 import { Button } from "@/ui/button";
 import { DataTable } from "@/ui/data-table";
-import { useProductList } from "../../hooks/use-product-list";
+import { useProductList } from "../../query/use-product-list";
 import { InvalidProductListError } from "../../port/fetch-product-list";
 import { columns } from "./columns";
 
