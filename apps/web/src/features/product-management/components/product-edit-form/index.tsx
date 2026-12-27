@@ -8,8 +8,9 @@ import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
 import type { ProductDto, UpdateProductRequestDto } from "../../dto/product";
 import type { ProductId } from "../../dto/product-id";
+import { productDetailQueryOptions } from "../../hooks/use-product-detail";
 import { useUpdateProduct } from "../../mutation/use-update-product";
-import { productDetailQueryOptions, ProductNotFoundError } from "../../query/product-queries";
+import { ProductNotFoundError } from "../../query/product-queries";
 import {
   ProductEditFormSchema,
   type ProductEditFormValues,

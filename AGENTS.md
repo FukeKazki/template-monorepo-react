@@ -49,7 +49,7 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 
 ### apps/web の構造
 
-- `src/features/<feature-name>/` — 機能単位のディレクトリに、`components/`（コンポーネントと `*.stories.tsx`）、`dto/`（APIレスポンスを検証するvalibotスキーマとリクエストDTOの型）、`query/`（`queryOptions` の定義と、`useQuery` + `select` のカスタムフック）、`mutation/`（TanStack Queryの `useMutation` カスタムフック）、`read-model/`（DTOを表示用の値に変換する関数とその `*.spec.ts`）などのサブディレクトリを持つ構成（例: `features/product-management/`）。新規機能もこのパターンに従う。
+- `src/features/<feature-name>/` — 機能単位のディレクトリに、`components/`（コンポーネントと `*.stories.tsx`）、`dto/`（APIレスポンスを検証するvalibotスキーマとリクエストDTOの型）、`query/`（TanStack Queryに依存しない取得処理。取得関数・エラー型・クエリキー）、`hooks/`（TanStack Queryの `queryOptions` と、`useQuery` + `select` のカスタムフック）、`mutation/`（TanStack Queryの `useMutation` カスタムフック）、`read-model/`（表示用の型と、DTOから変換する関数とその `*.spec.ts`）などのサブディレクトリを持つ構成（例: `features/product-management/`）。新規機能もこのパターンに従う。
 - `src/routes/` — TanStack Routerのファイルベースルーティング定義（`__root.tsx` がルートレイアウト）。ここから `routeTree.gen.ts` が自動生成されるため、生成物は直接編集しない。
 - `src/ui/` — shadcn/ui 由来の再利用可能UIプリミティブ（例: `ui/button.tsx`）。shadcn CLIで追加されるコンポーネントの置き場所（[components.json](apps/web/components.json) の `aliases.ui` 参照）。
 - `src/lib/hono/client.ts` — `hono/client` の `hc<AppType>` で作るRPCクライアント（`apiClient`）。型は `@repo/api/app-type` から直接受け取るのでコード生成物は無い。
@@ -75,10 +75,10 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 - ルートのパスは `apps/api` 側では**ルート直下**（`/products`）に定義する。`apiClient` の baseUrl（`origin + /api`）が `/api` を前置する前提のため、api側に `basePath("/api")` を付けると二重になる。
 - バリデーション失敗時はデフォルトだとvalibotのissueがそのまま返るため、`sValidator` の第3引数のhookで `{ message }` の形に揃える（`param` バリデータにも付けて400のレスポンス形を統一する）。
 - **`hono` のバージョンは `apps/api` と `apps/web` で揃える**。ズレると "excessively deep" 型エラーや型が `any` に落ちる原因になる。`AppType` の補完が効かなくなったときは、バージョン差異・`dist-types/` の未生成・TSサーバーの再起動忘れをこの順で疑う。
-- APIアクセスは `apiClient` 経由で行い、TanStack Queryの `useQuery`/`useMutation` でラップする（`features/<name>/query/` `mutation/` 配下）。リクエスト/レスポンスの型は `hono/client` の `InferRequestType` / `InferResponseType` から引く。
+- APIアクセスは `apiClient` 経由で行い、TanStack Queryの `useQuery`/`useMutation` でラップする（`features/<name>/hooks/` `mutation/` 配下）。リクエスト/レスポンスの型は `hono/client` の `InferRequestType` / `InferResponseType` から引く。
 - **キャッシュには検証済みのDTOを置く**。レスポンスのスキーマは `features/<name>/dto/` に定義し（表示用の変換は書かない）、`queryFn` で `v.parse` する。一覧に不正な要素が1つでもあれば、除外せず全体をエラーにする。`v.parse` の引数は `unknown` なので、`const json: v.InferInput<typeof Schema> = await res.json()` で受けてAPIの型とのズレを `typecheck` で検出する。
-- **クエリは `queryOptions` で定義する**（`query/product-queries.ts` 参照）。`queryKey` は直書きせず、更新系の invalidate / remove も `xxxQueryOptions().queryKey` を使う。
-- **表示には `select` で作ったReadModelを使う**。カスタムフックは `useQuery({ ...xxxQueryOptions(), select: toXxx })` とし、変換は `read-model/` に普通の関数で書いてプレーンオブジェクトを返す。型は `ReturnType` で導出し、`priceLabel` のような表示用の値だけを持たせる（生の `price` は含めない）。別の形が必要なら、クエリは変えずに変換関数とフックを足す。
+- **`query/` にはTanStack Queryに依存しないものだけを置く**。`fetch` して `v.parse` する取得関数、エラー型、クエリキー（`productKeys`）が対象（`query/product-queries.ts` 参照）。`queryOptions` は使うフックと同じファイル（`hooks/use-xxx.ts`）に定義する。キーは直書きせず、`queryOptions` も更新系の invalidate / remove も `productKeys` を使う。
+- **表示には `select` で作ったReadModelを使う**。カスタムフックは `useQuery({ ...xxxQueryOptions(), select: toXxx })` とし、変換は `read-model/` に普通の関数で書いてプレーンオブジェクトを返す。型は `ReturnType` で導出せずに明示的に定義し、変換関数の戻り値に注釈する（`(dto: ProductDto): ProductDetail =>`）。`priceLabel` のような表示用の値だけを持たせる（生の `price` は含めない）。別の形が必要なら、クエリは変えずに変換関数とフックを足す。
 - **更新系ではReadModelを使わない**。フォーム値 → リクエストDTOの変換はフォームのvalibotスキーマの `v.transform` に書く。編集フォームは取得が終わってから描画し、DTOから作った初期値を `defaultValues` に渡す（`useEffect` + `reset` で流し込まない）。
 - モックは `src/lib/msw/handlers.ts` に素の `msw` の `http` ヘルパーで定義する（パスは `/api` を含めたフルパス）。開発サーバー（`dev-entry.ts` → `browser.ts`）、Vitestのunitテスト（`test/setup.ts` → `node.ts`）、Storybook（`.storybook/preview.tsx` の `msw-storybook-addon`）が同じハンドラを参照するため、実装より先にハンドラを追加/更新すると三箇所に反映される。
 

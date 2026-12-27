@@ -12,9 +12,9 @@ import {
 } from "@/ui/alert-dialog";
 import { Button } from "@/ui/button";
 import type { ProductId } from "../../dto/product-id";
+import { useProductDetail } from "../../hooks/use-product-detail";
 import { useDeleteProduct } from "../../mutation/use-delete-product";
 import { ProductNotFoundError } from "../../query/product-queries";
-import { useProductDetail } from "../../query/use-product-detail";
 
 type ProductDetailProps = {
   productId: ProductId;

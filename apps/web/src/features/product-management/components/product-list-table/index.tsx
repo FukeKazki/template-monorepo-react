@@ -1,7 +1,7 @@
 import { isValiError } from "valibot";
 import { Button } from "@/ui/button";
 import { DataTable } from "@/ui/data-table";
-import { useProductList } from "../../query/use-product-list";
+import { useProductList } from "../../hooks/use-product-list";
 import { columns } from "./columns";
 
 export const ProductListTable = () => {

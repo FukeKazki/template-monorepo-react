@@ -1,9 +1,14 @@
-import { queryOptions } from "@tanstack/react-query";
 import { TaggedError } from "better-result";
 import * as v from "valibot";
 import { apiClient } from "@/lib/hono/client";
-import { ProductDtoSchema, ProductListDtoSchema } from "../dto/product";
+import { type ProductDto, ProductDtoSchema, ProductListDtoSchema } from "../dto/product";
 import type { ProductId } from "../dto/product-id";
+
+// hooks/ のクエリと mutation/ の invalidate / remove で共有するキー
+export const productKeys = {
+  list: () => ["productList"] as const,
+  detail: (id: ProductId) => ["productDetail", id] as const,
+};
 
 export class FetchProductListError extends TaggedError("FetchProductListError")<{
   cause?: unknown;
@@ -19,7 +24,7 @@ export class ProductNotFoundError extends TaggedError("ProductNotFoundError")<{
 
 // v.parse の引数は unknown なので、json を InferInput で受けてAPIの型とのズレを typecheck で検出する
 
-const fetchProductList = async () => {
+export const fetchProductList = async (): Promise<ProductDto[]> => {
   const res = await apiClient.products.$get();
   if (res.status !== 200) {
     throw new FetchProductListError({ cause: await res.json() });
@@ -28,7 +33,7 @@ const fetchProductList = async () => {
   return v.parse(ProductListDtoSchema, json);
 };
 
-const fetchProductDetail = async (id: ProductId) => {
+export const fetchProductDetail = async (id: ProductId): Promise<ProductDto> => {
   const res = await apiClient.products[":id"].$get({ param: { id } });
   if (res.status === 404) {
     throw new ProductNotFoundError({ id });
@@ -39,16 +44,3 @@ const fetchProductDetail = async (id: ProductId) => {
   const json: v.InferInput<typeof ProductDtoSchema> = await res.json();
   return v.parse(ProductDtoSchema, json);
 };
-
-export const productListQueryOptions = () =>
-  queryOptions({
-    queryKey: ["productList"],
-    queryFn: fetchProductList,
-  });
-
-export const productDetailQueryOptions = (id: ProductId) =>
-  queryOptions({
-    queryKey: ["productDetail", id],
-    queryFn: () => fetchProductDetail(id),
-    retry: false,
-  });

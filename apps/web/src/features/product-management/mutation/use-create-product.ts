@@ -3,7 +3,7 @@ import { TaggedError } from "better-result";
 import type { InferResponseType } from "hono/client";
 import { apiClient } from "@/lib/hono/client";
 import type { CreateProductRequestDto } from "../dto/product";
-import { productListQueryOptions } from "../query/product-queries";
+import { productKeys } from "../query/product-queries";
 
 export class CreateProductError extends TaggedError("CreateProductError")<{
   cause?: unknown;
@@ -28,7 +28,7 @@ export const useCreateProduct = () => {
   } = useMutation<CreateProductOutput, CreateProductError, CreateProductRequestDto>({
     mutationFn: postProduct,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: productListQueryOptions().queryKey });
+      queryClient.invalidateQueries({ queryKey: productKeys.list() });
     },
   });
 

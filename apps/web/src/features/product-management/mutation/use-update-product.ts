@@ -4,7 +4,7 @@ import type { InferResponseType } from "hono/client";
 import { apiClient } from "@/lib/hono/client";
 import type { UpdateProductRequestDto } from "../dto/product";
 import type { ProductId } from "../dto/product-id";
-import { productDetailQueryOptions, productListQueryOptions } from "../query/product-queries";
+import { productKeys } from "../query/product-queries";
 
 export class UpdateProductError extends TaggedError("UpdateProductError")<{
   cause?: unknown;
@@ -30,10 +30,10 @@ export const useUpdateProduct = () => {
   } = useMutation<UpdateProductOutput, UpdateProductError, UpdateProductInput>({
     mutationFn: putProduct,
     onSuccess: async (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: productListQueryOptions().queryKey });
+      queryClient.invalidateQueries({ queryKey: productKeys.list() });
       // 編集フォームはキャッシュのDTOを初期値にするため、更新直後の再編集で古い値が出ないよう再取得を待つ
       await queryClient.invalidateQueries({
-        queryKey: productDetailQueryOptions(variables.id).queryKey,
+        queryKey: productKeys.detail(variables.id),
       });
     },
   });
