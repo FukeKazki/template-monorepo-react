@@ -1,67 +1,38 @@
-import { apiClient } from "@/lib/hono/client";
-import { useResultQuery } from "@/lib/tanstack-query/use-result-query";
+import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
+import type { ProductDto } from "../dto/product";
+import type { ProductId } from "../dto/product-id";
+import { InvalidProductDetailError, ProductNotFoundError } from "../error/product-errors";
 import {
-  FetchProductDetailError,
-  type FetchProductDetail,
-  ProductNotFoundError,
-} from "../port/fetch-product-detail";
-import { constructProductDetail, InvalidProductDetailError } from "../read-model/product-detail";
-import type { ProductId } from "../read-model/product-id";
+  type ProductEditFormValues,
+  toProductEditFormValues,
+} from "../form-model/product-edit-form";
+import { productKeys } from "./product-keys";
+import { type ProductDetail, toProductDetail } from "../read-model/product-detail";
+import { fetchProductDetail } from "../repo/fetch-product-detail";
 
-export const fetchProductDetail: FetchProductDetail = async (id) => {
-  const res = await apiClient.products[":id"].$get({ param: { id } });
-  if (res.status === 404) {
-    return new ProductNotFoundError({ id });
-  }
-  if (res.status !== 200) {
-    return new FetchProductDetailError({ cause: await res.json() });
-  }
-  return await res.json();
-};
+type ProductDetailError = ErrorOf<typeof fetchProductDetail>;
 
-export const useProductDetail = (id: ProductId) => {
-  const {
-    data,
-    error: queryError,
-    isPending,
-    refetch: refetchProductDetail,
-  } = useResultQuery({
-    queryKey: ["productDetail", id],
-    queryFn: () => fetchProductDetail(id),
-    retry: false,
+// 下のフックはすべてこのクエリを使い、キャッシュのDTOを共有する
+const productDetailQueryOptions = (id: ProductId) =>
+  queryOptions<ProductDto, ProductDetailError, ProductDto, ReturnType<typeof productKeys.detail>>({
+    queryKey: productKeys.detail(id),
+    queryFn: async () => throwIfError(await fetchProductDetail(id)),
+    // 見つからない・形が不正な場合は再試行しても直らないため、すぐにエラー表示へ進める
+    retry: (failureCount, error) =>
+      !(error instanceof ProductNotFoundError || error instanceof InvalidProductDetailError) &&
+      failureCount < 3,
   });
 
-  if (queryError) {
-    return {
-      productDetail: undefined,
-      error: queryError,
-      isPending,
-      refetchProductDetail,
-    };
-  }
-  if (!data) {
-    return {
-      productDetail: undefined,
-      error: undefined,
-      isPending,
-      refetchProductDetail,
-    };
-  }
+export const useProductDetail = (
+  id: ProductId,
+): UseQueryResult<ProductDetail, ProductDetailError> =>
+  useQuery({ ...productDetailQueryOptions(id), select: toProductDetail });
 
-  const productDetail = constructProductDetail(data);
-  if (productDetail instanceof InvalidProductDetailError) {
-    return {
-      productDetail: undefined,
-      error: productDetail,
-      isPending,
-      refetchProductDetail,
-    };
-  }
-
-  return {
-    productDetail,
-    error: undefined,
-    isPending,
-    refetchProductDetail,
-  };
-};
+export const useProductEditFormValues = (
+  id: ProductId,
+): UseQueryResult<ProductEditFormValues, ProductDetailError> =>
+  useQuery({
+    ...productDetailQueryOptions(id),
+    select: toProductEditFormValues,
+  });

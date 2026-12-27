@@ -51,13 +51,14 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 
 ### apps/web の構造
 
-- `src/features/<feature-name>/` — 機能単位のディレクトリに、`components/`（コンポーネントと `*.stories.tsx`）、`query/`（TanStack Queryの `useQuery` カスタムフック）、`mutation/`（TanStack Queryの `useMutation` カスタムフック）、`read-model/`（valibotでのスキーマ検証・整形ロジックとその `*.spec.ts`）などのサブディレクトリを持つ構成（例: `features/product-management/`）。新規機能もこのパターンに従う。
+- `src/features/<feature-name>/` — 機能単位のディレクトリに、`components/`（コンポーネントと `*.stories.tsx`）、`dto/`（APIレスポンスを検証するvalibotスキーマとリクエストDTOの型）、`error/`（取得・更新の失敗を表すエラーのclass）、`repo/`（Hono RPCの呼び出しとDTOの検証、その `*.spec.ts`）、`query/`（TanStack Queryの `queryOptions` と、`useQuery` + `select` のカスタムフック、クエリキー）、`mutation/`（TanStack Queryの `useMutation` カスタムフック）、`read-model/`（表示用の型と、DTOから変換する関数とその `*.spec.ts`）、`form-model/`（フォームのvalibotスキーマ・値の型と、DTO → フォーム値・フォーム値 → リクエストDTOの変換関数とその `*.spec.ts`。TanStack QueryとReactに依存しない）などのサブディレクトリを持つ構成（例: `features/product-management/`）。新規機能もこのパターンに従う。
 - `src/routes/` — TanStack Routerのファイルベースルーティング定義（`__root.tsx` がルートレイアウト）。ここから `routeTree.gen.ts` が自動生成されるため、生成物は直接編集しない。
 - `src/ui/` — shadcn/ui 由来の再利用可能UIプリミティブ（例: `ui/button.tsx`）。shadcn CLIで追加されるコンポーネントの置き場所（[components.json](apps/web/components.json) の `aliases.ui` 参照）。
-- `src/lib/api/client.ts` — `hono/client` の `hc<AppType>` で作るRPCクライアント（`apiClient`）。型は `@repo/api/app-type` から直接受け取るのでコード生成物は無い。
+- `src/lib/hono/client.ts` — `hono/client` の `hc<AppType>` で作るRPCクライアント（`apiClient`）。型は `@repo/api/app-type` から直接受け取るのでコード生成物は無い。
 - `src/lib/msw/` — MSWのリクエストハンドラ（`handlers.ts`。素の `msw` で定義し、レスポンスの形だけ `InferResponseType` でAPIの型に縛る）と、Node向け（`node.ts`、Vitestのunitテストで使用）・ブラウザ向け（`browser.ts`、`dev-entry.ts` 経由で開発サーバーとStorybookが使用）のセットアップ。ハンドラは1箇所（`handlers.ts`）に定義し、開発サーバー・テスト・Storybookの3箇所で共有する。
 - `src/lib/utils.ts` — `cn()` などの共通ユーティリティ。
 - `src/dev-entry.ts` — 開発サーバー起動時にMSWのService Workerを起動してから `main.tsx` を読み込むエントリポイント。`vite.config.ts` の `dev-entry` プラグインが `USE_MOCK=false` でない限り `index.html` の読み込み先をこちらに差し替える。
+- `src/test/product-management.spec.tsx` — 実際のルートを描画し、登録・更新・削除が画面に反映されることを確かめるテスト。更新系のフックのキャッシュ更新が抜けると失敗する。
 - `src/test/setup.ts` — Vitestの `unit` プロジェクト向けグローバルセットアップ（MSWサーバーの起動/リセット/終了、Testing Libraryの `cleanup`）。
 - パスエイリアス `@/*` は `src/*` を指す（[tsconfig.json](apps/web/tsconfig.json) と [vite.config.ts](apps/web/vite.config.ts) の両方で定義）。
 - `worker/index.ts` — 本番デプロイ用のCloudflare Workerエントリ。`/api/*` をprefixを剥がした上でService Binding（`env.API`）経由で `apps/api` Workerへ転送し、それ以外は `env.ASSETS`（Vite の `dist` をビルドしたStatic Assets）へ委譲する薄い実装。開発サーバー（`pnpm dev`）はこのWorkerを経由せず、`vite.config.ts` の `server.proxy` を使う。
@@ -70,15 +71,20 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 
 1. `apps/api/src/features/<name>/schema.ts` にvalibotスキーマを定義し、`route.ts` の `sValidator`（`@hono/standard-validator`）に渡す。
 2. `pnpm --filter @repo/api run build:types`（`pnpm typecheck` や web の `codegen` からも自動実行）で `dist-types/` を更新する。
-3. `apps/web` は `@/lib/api/client` の `apiClient` から補完付きで呼ぶ。
+3. `apps/web` は `@/lib/hono/client` の `apiClient` から補完付きで呼ぶ。
 
 - **ルートはメソッドチェーンで定義する**（[route.ts](apps/api/src/features/product-management/route.ts) 参照）。途中で変数に受け直すとRPCの型が落ちる。同様に `apps/api/src/index.ts` の `.route()` もチェーンで書く。
 - **ステータスコードを明示する**（`c.json(product, 200)` / `c.json(x, 201)`）。クライアント側は `res.status` で分岐して `await res.json()` の型をナローイングするため、省略すると型が絞れない。
 - ルートのパスは `apps/api` 側では**ルート直下**（`/products`）に定義する。`apiClient` の baseUrl（`origin + /api`）が `/api` を前置する前提のため、api側に `basePath("/api")` を付けると二重になる。
 - バリデーション失敗時はデフォルトだとvalibotのissueがそのまま返るため、`sValidator` の第3引数のhookで `{ message }` の形に揃える（`param` バリデータにも付けて400のレスポンス形を統一する）。
 - **`hono` のバージョンは `apps/api` と `apps/web` で揃える**。ズレると "excessively deep" 型エラーや型が `any` に落ちる原因になる。`AppType` の補完が効かなくなったときは、バージョン差異・`dist-types/` の未生成・TSサーバーの再起動忘れをこの順で疑う。
-- APIアクセスは `apiClient` 経由で行い、TanStack Queryの `useQuery`/`useMutation` でラップする（`features/<name>/query/` `mutation/` 配下）。リクエスト/レスポンスの型は `hono/client` の `InferRequestType` / `InferResponseType` から引く。
-- APIレスポンスの検証・変形はvalibotのスキーマを `features/<name>/read-model/` に定義し、`safeParse` で行う（transport非依存の層なのでRPCの型とは独立している）。
+- **失敗はthrowせず、戻り値のunionで返す**。エラーは `class XxxError extends TaggedError("XxxError")<{...}> {}`（`better-result`）で `error/` に定義し、画面に出す文言を `override readonly message = "..."` で持たせる（コンポーネントは文言を直書きせず `error.message` を表示する）。classを使うのはエラーだけで、DTO・ReadModel・フォーム値などは型と関数で書く。コンポーネントでは `instanceof` で見分ける。
+- **API呼び出しは `repo/` に置く**。1操作1ファイルで `apiClient` を直接importし、戻り値の型を明示する（`async (id: ProductId): Promise<ProductDto | ProductNotFoundError | ...> => {...}`）。引数と戻り値はDTOとエラー、IDは `ProductId` とし、Hono RPCの型を外に出さない。`query/` と `mutation/` は `repo/` の関数を直接importし、`throwIfError`（`src/lib/better-result/`）で戻り値のエラーをTanStack Queryのthrowに変換する。
+- **キャッシュには検証済みのDTOを置く**。レスポンスのスキーマは `features/<name>/dto/` に定義し（表示用の変換は書かない）、`repo/` で `v.safeParse` する。失敗したら `InvalidXxxError` を返す。登録・更新・削除はステータスだけで成否を決め、本文は検証しない（保存済みなのに失敗と見せると二重送信につながるため。戻り値は `undefined | XxxError`）。一覧に不正な要素が1つでもあれば、除外せず全体をエラーにする。`v.safeParse` の引数は `unknown` なので、`const json: v.InferInput<typeof Schema> = await res.json()` で受けてAPIの型とのズレを `typecheck` で検出する。
+- **`query/` は `useQuery` を使うフック、`mutation/` は `useMutation` を使うフック、`repo/` はTanStack Queryに依存しないAPI呼び出し**とする。`queryOptions` は使うフックと同じファイル（`query/use-xxx.ts`）に定義し、exportしない。クエリキーは `query/product-keys.ts` の `productKeys` にまとめる。キーは直書きせず、`queryOptions` も更新系の invalidate / remove も `productKeys` を使う。取得の `retry` は、再試行しても直らないエラー（見つからない・形が不正）だけを除いて3回までとする。取得済みのデータがあれば、再取得に失敗しても表示し続ける。
+- **表示には `select` で作ったReadModelを使う**。カスタムフックは `useQuery({ ...xxxQueryOptions(), select: toXxx })` とし、変換は `read-model/` に普通の関数で書いてプレーンオブジェクトを返す。型は `ReturnType` で導出せずに明示的に定義し、変換関数の戻り値に注釈する（`(dto: ProductDto): ProductDetail =>`）。`priceLabel` のような表示用の値だけを持たせる（生の `price` は含めない）。別の形が必要なら、クエリは変えずに変換関数とフックを足す。
+- **更新系ではReadModelを使わない**。フォームのスキーマ・値の型・変換は `form-model/` に置く。編集フォームの初期値は、詳細表示と同じクエリから `select: toProductEditFormValues` で受け取る（`useProductEditFormValues`）。取得が終わってからフォームを描画して `defaultValues` に渡す（`useEffect` + `reset` で流し込まない）。検証済みのフォーム値は更新系のフックにそのまま渡し、フックが `toUpdateProductRequestDto` などでリクエストDTOに変換する。
+- **依存は `components/` → `query/`・`mutation/` → `repo/` → `error/`・`dto/` の一方向にする**（`query/` と `mutation/` は `read-model/`・`form-model/`・`error/`・`dto/` も使い、`mutation/` は `query/` の `productKeys` も使う。`read-model/` と `form-model/` は `dto/` だけに、`error/` は `dto/` のIDだけに依存する）。コンポーネントは `query/` と `mutation/` のフックを使い、`useQuery`・`useMutation`・`productKeys`・`repo/` を直接使わない。`error/` のエラー、`read-model/`・`form-model/` の型、`ProductId` 型は参照してよい。`dto/` のそれ以外（`dto/product` など）は、APIの形が画面に漏れるため参照しない。コンポーネントからの `@tanstack/react-query`・`repo/`・`dto/`（`*-id` を除く）のimportは、oxlint の `no-restricted-imports`（[.oxlintrc.json](.oxlintrc.json) の `overrides`）がエラーにする。
 - モックは `src/lib/msw/handlers.ts` に素の `msw` の `http` ヘルパーで定義する（パスは `/api` を含めたフルパス）。開発サーバー（`dev-entry.ts` → `browser.ts`）、Vitestのunitテスト（`test/setup.ts` → `node.ts`）、Storybook（`.storybook/preview.tsx` の `msw-storybook-addon`）が同じハンドラを参照するため、実装より先にハンドラを追加/更新すると三箇所に反映される。
 
 ### 実APIに繋いで動かす
@@ -142,7 +148,7 @@ pnpm --filter @repo/web build && pnpm --filter @repo/web deploy
 ### ビルド構成
 
 - `tsconfig.base.json` がルートで共通のTypeScript設定（`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals` など厳格めの設定）を定義し、各ワークスペースの `tsconfig.json` がこれを `extends` する。
-- Vite設定（[vite.config.ts](apps/web/vite.config.ts)）は `vitest/config` の `defineConfig` を使い、Vite設定とVitest設定を1ファイルに統合している。`test.projects` で `unit`（jsdom）と `storybook`（`@storybook/addon-vitest` + Playwright経由の実Chromiumで各Storyをテストとして実行）の2プロジェクトに分割している。
+- Vite設定（[vite.config.ts](apps/web/vite.config.ts)）は `vitest/config` の `defineConfig` を使い、Vite設定とVitest設定を1ファイルに統合している。`test.projects` で `unit`（Node。DOMが必要なテストだけ、ファイル先頭の `// @vitest-environment jsdom` で切り替える）と `storybook`（`@storybook/addon-vitest` + Playwright経由の実Chromiumで各Storyをテストとして実行）の2プロジェクトに分割している。
 - Tailwind CSS v4は `@tailwindcss/vite` プラグイン経由で導入（別途のtailwind.config.jsは存在しない）。
 
 ### Lint/Format

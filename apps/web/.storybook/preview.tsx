@@ -12,7 +12,8 @@ import "../src/index.css";
 
 function withQueryClient(Story: React.ComponentType) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    // retryDelay: クエリ側で再試行を指定していても、エラー表示をすぐ確認できるようにする
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
   });
 
   return (

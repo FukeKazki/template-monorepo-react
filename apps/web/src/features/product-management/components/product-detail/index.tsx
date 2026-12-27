@@ -10,18 +10,17 @@ import {
   AlertDialogTrigger,
 } from "@/ui/alert-dialog";
 import { Button } from "@/ui/button";
-import { useDeleteProduct } from "../../mutation/use-delete-product";
-import { ProductNotFoundError } from "../../port/fetch-product-detail";
+import type { ProductId } from "../../dto/product-id";
+import { InvalidProductDetailError, ProductNotFoundError } from "../../error/product-errors";
 import { useProductDetail } from "../../query/use-product-detail";
-import { InvalidProductDetailError } from "../../read-model/product-detail";
-import type { ProductId } from "../../read-model/product-id";
+import { useDeleteProduct } from "../../mutation/use-delete-product";
 
 type ProductDetailProps = {
   productId: ProductId;
 };
 
 export const ProductDetail = ({ productId }: ProductDetailProps) => {
-  const { productDetail, error, isPending, refetchProductDetail } = useProductDetail(productId);
+  const { data: productDetail, error, isPending, refetch } = useProductDetail(productId);
   const { deleteProduct, isDeletingProduct, error: deleteError } = useDeleteProduct();
   const navigate = useNavigate();
 
@@ -39,27 +38,21 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
   }
 
   if (error instanceof ProductNotFoundError) {
-    return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
+    return <p className="text-muted-foreground text-sm">{error.message}</p>;
   }
 
-  if (error instanceof InvalidProductDetailError) {
-    return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
-  }
-
-  if (error) {
-    return (
+  // 再取得だけが失敗したときは、取得済みのデータを表示し続ける
+  if (!productDetail) {
+    return error instanceof InvalidProductDetailError ? (
+      <p className="text-destructive text-sm">{error.message}</p>
+    ) : (
       <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-destructive">商品詳細の取得に失敗しました。</p>
-        <p className="text-muted-foreground text-sm">{error.message}</p>
-        <Button variant="outline" onClick={() => refetchProductDetail()}>
+        <p className="text-destructive">{error.message}</p>
+        <Button variant="outline" onClick={() => refetch()}>
           再試行
         </Button>
       </div>
     );
-  }
-
-  if (!productDetail) {
-    return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
   }
 
   return (
@@ -75,12 +68,11 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
       />
 
       <h1 className="text-2xl font-bold">{productDetail.name}</h1>
-      <p className="text-muted-foreground text-lg">{productDetail.formattedPrice}</p>
+      <p className="text-muted-foreground text-lg">{productDetail.priceLabel}</p>
 
       {deleteError && (
         <div role="alert" className="flex flex-col items-start gap-1">
-          <p className="text-destructive">商品の削除に失敗しました。</p>
-          <p className="text-muted-foreground text-sm">{deleteError.message}</p>
+          <p className="text-destructive">{deleteError.message}</p>
         </div>
       )}
 

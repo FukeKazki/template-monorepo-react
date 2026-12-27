@@ -1,36 +1,22 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { constructProductDetail, InvalidProductDetailError } from "./product-detail";
+import { ProductDtoSchema } from "../dto/product";
+import { toProductDetail } from "./product-detail";
 
-describe("product-detail", () => {
-  it("【正常系】初期化できる", () => {
-    const data = {
+describe("toProductDetail", () => {
+  it("DTOを表示用の値だけに変換する", () => {
+    const dto = v.parse(ProductDtoSchema, {
       id: "1",
       name: "Product A",
       price: 1000,
       imageUrl: "https://example.com/product-a.jpg",
-    };
-
-    const result = constructProductDetail(data);
-
-    expect(result).toEqual({
-      id: "1",
-      name: "Product A",
-      price: 1000,
-      imageUrl: "https://example.com/product-a.jpg",
-      formattedPrice: "￥1,000",
     });
-  });
 
-  it("【異常系】不正なデータの場合はInvalidProductDetailErrorを返す", () => {
-    const data = {
+    expect(toProductDetail(dto)).toEqual({
       id: "1",
-      name: "",
-      price: 1000,
+      name: "Product A",
       imageUrl: "https://example.com/product-a.jpg",
-    };
-
-    const result = constructProductDetail(data);
-
-    expect(result).toBeInstanceOf(InvalidProductDetailError);
+      priceLabel: "￥1,000",
+    });
   });
 });

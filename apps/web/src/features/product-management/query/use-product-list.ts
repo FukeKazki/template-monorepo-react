@@ -1,35 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
-import { TaggedError } from "better-result";
-import { apiClient } from "@/lib/hono/client";
-import { constructProductList } from "../read-model/product-list";
+import { queryOptions, useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { type ErrorOf, throwIfError } from "@/lib/better-result/throw-if-error";
+import type { ProductDto } from "../dto/product";
+import { InvalidProductListError } from "../error/product-errors";
+import { productKeys } from "./product-keys";
+import { type ProductListItem, toProductList } from "../read-model/product-list";
+import { fetchProductList } from "../repo/fetch-product-list";
 
-export class FetchProductListError extends TaggedError("FetchProductListError")<{
-  cause?: unknown;
-}> {}
+type ProductListError = ErrorOf<typeof fetchProductList>;
 
-const fetchProductList = async () => {
-  const res = await apiClient.products.$get();
-  if (res.status !== 200) {
-    throw new FetchProductListError({ cause: await res.json() });
-  }
-  return await res.json();
-};
-
-export const useProductList = () => {
-  const {
-    data,
-    error,
-    isPending,
-    refetch: refetchProductList,
-  } = useQuery<Awaited<ReturnType<typeof fetchProductList>>, FetchProductListError>({
-    queryKey: ["productList"],
-    queryFn: fetchProductList,
+const productListQueryOptions = () =>
+  queryOptions<ProductDto[], ProductListError, ProductDto[], ReturnType<typeof productKeys.list>>({
+    queryKey: productKeys.list(),
+    queryFn: async () => throwIfError(await fetchProductList()),
+    // 不正なデータは再試行しても直らないため、すぐにエラー表示へ進める
+    retry: (failureCount, error) => !(error instanceof InvalidProductListError) && failureCount < 3,
   });
 
-  return {
-    productList: data ? constructProductList(data) : [],
-    error,
-    isPending,
-    refetchProductList,
-  };
-};
+export const useProductList = (): UseQueryResult<ProductListItem[], ProductListError> =>
+  useQuery({ ...productListQueryOptions(), select: toProductList });

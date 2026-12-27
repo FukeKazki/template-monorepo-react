@@ -1,88 +1,79 @@
 import { valibotResolver } from "@hookform/resolvers/valibot";
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import type { ProductId } from "../../dto/product-id";
+import { InvalidProductDetailError, ProductNotFoundError } from "../../error/product-errors";
+import {
+  ProductEditFormSchema,
+  type ProductEditFormValues,
+} from "../../form-model/product-edit-form";
+import { useProductEditFormValues } from "../../query/use-product-detail";
 import { useUpdateProduct } from "../../mutation/use-update-product";
-import { ProductNotFoundError } from "../../port/fetch-product-detail";
-import { useProductDetail } from "../../query/use-product-detail";
-import { InvalidProductDetailError } from "../../read-model/product-detail";
-import { ProductEditFormSchema, type ProductEditFormValues } from "./schema";
-import type { ProductId } from "../../read-model/product-id";
 
 type ProductEditFormProps = {
   productId: ProductId;
 };
 
 export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
-  const { productDetail, error, isPending, refetchProductDetail } = useProductDetail(productId);
-  const { updateProduct, isUpdatingProduct, error: updateError } = useUpdateProduct();
-  const navigate = useNavigate();
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<ProductEditFormValues>({
-    resolver: valibotResolver(ProductEditFormSchema),
-    defaultValues: { name: "", price: 0, imageUrl: "" },
-  });
-
-  const detailId = productDetail?.id;
-  const detailName = productDetail?.name;
-  const detailPrice = productDetail?.price;
-  const detailImageUrl = productDetail?.imageUrl;
-
-  useEffect(() => {
-    if (
-      detailId === undefined ||
-      detailName === undefined ||
-      detailPrice === undefined ||
-      detailImageUrl === undefined
-    ) {
-      return;
-    }
-    reset({ name: detailName, price: detailPrice, imageUrl: detailImageUrl });
-  }, [detailId, detailName, detailPrice, detailImageUrl, reset]);
-
-  const onSubmit = handleSubmit(async (values) => {
-    try {
-      await updateProduct({ id: productId, ...values });
-      await navigate({ to: "/products/$productId", params: { productId } });
-    } catch {
-      // 送信エラーは useUpdateProduct が返す error で表示するため、ここでは握りつぶす
-    }
-  });
+  const { data: formValues, error, isPending, refetch } = useProductEditFormValues(productId);
 
   if (isPending) {
     return <p className="text-muted-foreground text-sm">読み込み中...</p>;
   }
 
-  if (error instanceof ProductNotFoundError) {
-    return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
-  }
-
-  if (error instanceof InvalidProductDetailError) {
-    return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
-  }
-
-  if (error) {
+  // 編集中の再取得が失敗しても入力を失わないよう、errorより先に判定してフォームを出し続ける
+  if (formValues) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-destructive">商品詳細の取得に失敗しました。</p>
-        <p className="text-muted-foreground text-sm">{error.message}</p>
-        <Button variant="outline" onClick={() => refetchProductDetail()}>
-          再試行
-        </Button>
-      </div>
+      <ProductEditFormFields key={productId} productId={productId} defaultValues={formValues} />
     );
   }
 
-  if (!productDetail) {
-    return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
+  if (error instanceof ProductNotFoundError) {
+    return <p className="text-muted-foreground text-sm">{error.message}</p>;
   }
+
+  if (error instanceof InvalidProductDetailError) {
+    return <p className="text-destructive text-sm">{error.message}</p>;
+  }
+
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2">
+      <p className="text-destructive">{error.message}</p>
+      <Button variant="outline" onClick={() => refetch()}>
+        再試行
+      </Button>
+    </div>
+  );
+};
+
+type ProductEditFormFieldsProps = {
+  productId: ProductId;
+  defaultValues: ProductEditFormValues;
+};
+
+const ProductEditFormFields = ({ productId, defaultValues }: ProductEditFormFieldsProps) => {
+  const { updateProduct, isUpdatingProduct, error: updateError } = useUpdateProduct();
+  const navigate = useNavigate();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProductEditFormValues>({
+    resolver: valibotResolver(ProductEditFormSchema),
+    defaultValues,
+  });
+
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      await updateProduct({ id: productId, values });
+      await navigate({ to: "/products/$productId", params: { productId } });
+    } catch {
+      // 送信エラーは useUpdateProduct が返す error で表示するため、ここでは握りつぶす
+    }
+  });
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
@@ -123,8 +114,7 @@ export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
 
       {updateError && (
         <div role="alert" className="flex flex-col items-start gap-1">
-          <p className="text-destructive">商品の更新に失敗しました。</p>
-          <p className="text-muted-foreground text-sm">{updateError.message}</p>
+          <p className="text-destructive">{updateError.message}</p>
         </div>
       )}
 

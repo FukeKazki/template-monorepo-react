@@ -3,7 +3,7 @@ import { delay, http, HttpResponse } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 import * as v from "valibot";
 import { defaultProducts } from "@/lib/msw/handlers";
-import { ProductIdSchema } from "../../read-model/product-id";
+import { ProductIdSchema } from "../../dto/product-id";
 import { ProductDetail } from "./index";
 
 const meta = {

@@ -50,6 +50,26 @@ export const Empty: Story = {
   },
 };
 
+export const InvalidData: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      http.get("/api/products", () =>
+        HttpResponse.json([
+          ...defaultProducts,
+          { ...defaultProducts[0]!, imageUrl: "invalid-url" },
+        ]),
+      ),
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(
+      canvas.findByText("商品データの形式が不正なため表示できません。"),
+    ).resolves.toBeInTheDocument();
+  },
+};
+
 export const FetchError: Story = {
   beforeEach({ msw }) {
     msw.use(
