@@ -1,5 +1,6 @@
 import * as v from "valibot";
 import type { CreateProductRequestDto } from "../dto/product";
+import { ProductPriceSchema } from "./product-price";
 
 export type ProductRegisterFormValues = {
   name: string;
@@ -9,7 +10,7 @@ export type ProductRegisterFormValues = {
 
 export const ProductRegisterFormSchema = v.object({
   name: v.pipe(v.string(), v.nonEmpty("商品名を入力してください")),
-  price: v.pipe(v.number("価格を入力してください"), v.minValue(0, "価格は0以上で入力してください")),
+  price: ProductPriceSchema,
   imageUrl: v.pipe(
     v.string(),
     v.nonEmpty("画像URLを入力してください"),

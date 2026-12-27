@@ -26,7 +26,7 @@ export const ProductEditFormPresentation = ({
   onSubmit,
 }: ProductEditFormPresentationProps) => {
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <Link
         to="/products/$productId"
         params={{ productId }}
@@ -42,7 +42,7 @@ export const ProductEditFormPresentation = ({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-edit-price">価格</Label>
+        <Label htmlFor="product-edit-price">価格（税込）</Label>
         <Input
           id="product-edit-price"
           type="number"
