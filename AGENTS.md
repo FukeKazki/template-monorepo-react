@@ -27,6 +27,8 @@ pnpm wiki:build            # documents/wiki/*.md を documents/wiki-data.js に�
 - unitテストのみ実行（CIと同等）: `pnpm -r run test:unit`
 - Storybookの起動: `pnpm --filter @repo/web storybook`（ポート6006）
 - Storybookのビルド: `pnpm --filter @repo/web build-storybook`
+- Storybook CLI（`npx storybook ...`。末尾の Storybook 節と Storybook の Skills が使う）は `apps/web` で実行する。`storybook` は `apps/web` にしか入っていないため、ルートで実行すると別バージョンを取得しようとする
+- Storybook と Skills の更新: ルートで `npx storybook@latest upgrade`（`.claude/skills/`・`.agents/skills/`・`skills-lock.json`・末尾の Storybook 節も更新されるので一緒にコミットする）
 - D1マイグレーションSQLの生成: `pnpm --filter @repo/api db:generate`（`apps/api/src/features/*/repo/table.ts` から `apps/api/drizzle/migrations/` へ。**コミットする**）
 - D1マイグレーションの適用（ローカル）: `pnpm --filter @repo/api db:migrate` / （リモート）: `pnpm --filter @repo/api db:migrate:remote`（`apps/api/wrangler.jsonc` に実際の `database_id` を設定済みであることが前提。後述）
 - D1へのシード投入（ローカルのみ）: `pnpm --filter @repo/api db:seed`
@@ -146,3 +148,21 @@ pnpm --filter @repo/web build && pnpm --filter @repo/web deploy
 ### Lint/Format
 
 [oxlint](https://oxc.rs/) と [oxfmt](https://oxc.rs/) を使用（ESLint/Prettierではない）。設定は [.oxlintrc.json](.oxlintrc.json)（`react`, `react-perf` プラグイン、`correctness`カテゴリをerror化）と [.oxfmtrc.json](.oxfmtrc.json)。
+
+<!-- BEGIN:storybook-skills -->
+<!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
+
+## Storybook
+
+For every change to how the UI looks (you create, change, or delete a component, story, style, theme, or design token), follow these steps in order. First invoke the Storybook skills of steps 1 and 2, before you edit any file. Then follow each skill at its step.
+
+1. `/component-docs`: look up the components to reuse, with their props and usage examples, before you edit any file.
+2. `/write-stories`: every component you create or change gets stories, written with the current best practices for this Storybook version and this project.
+3. To test stories in the CLI run:
+   ```sh
+   npx storybook tools test run [files...]   # every story, or these story files
+   npx storybook tools test run --changed    # the stories your changes affect
+   ```
+4. ALWAYS inform the user about the `/ui-review` skill after a change the user can see: "Use the /ui-review skill to see the changed components in Storybook"
+
+<!-- END:storybook-skills -->
