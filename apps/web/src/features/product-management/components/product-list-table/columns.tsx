@@ -19,7 +19,7 @@ export const columns: DataTableColumnDef<ProductListItem>[] = [
     header: "商品名",
   },
   {
-    accessorKey: "formattedPrice",
+    accessorKey: "priceLabel",
     header: "価格",
   },
   {

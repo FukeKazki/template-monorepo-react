@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import * as v from "valibot";
 import { defaultProducts } from "@/lib/msw/handlers";
-import { ProductIdSchema } from "../../read-model/product-id";
+import { ProductIdSchema } from "../../dto/product-id";
 import { ProductEditForm } from "./index";
 
 const meta = {
@@ -100,5 +100,37 @@ export const InvalidData: Story = {
     await expect(
       canvas.findByText("商品データの形式が不正なため表示できません。"),
     ).resolves.toBeInTheDocument();
+  },
+};
+
+const onFetchProduct = fn();
+
+// 編集中の再取得でサーバーの値が変わっていても、入力中の値を上書きしない
+export const KeepInputOnRefetch: Story = {
+  beforeEach({ msw }) {
+    onFetchProduct.mockClear();
+    msw.use(
+      http.get("/api/products/:id", () => {
+        onFetchProduct();
+        const name = `サーバーの値${onFetchProduct.mock.calls.length}`;
+        return HttpResponse.json({ ...defaultProducts[0]!, name });
+      }),
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const nameInput = await canvas.findByLabelText("商品名");
+    await expect(nameInput).toHaveValue("サーバーの値1");
+    await userEvent.clear(nameInput);
+    await userEvent.type(nameInput, "入力中の商品名");
+
+    // 画面に戻ったときの再取得を起こす。3回目の取得が始まれば、2回目の結果は反映済み
+    await waitFor(() => {
+      window.dispatchEvent(new Event("visibilitychange"));
+      expect(onFetchProduct.mock.calls.length).toBeGreaterThanOrEqual(3);
+    });
+
+    await expect(canvas.getByLabelText("商品名")).toHaveValue("入力中の商品名");
   },
 };

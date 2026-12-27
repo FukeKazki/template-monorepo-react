@@ -49,10 +49,10 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 
 ### apps/web の構造
 
-- `src/features/<feature-name>/` — 機能単位のディレクトリに、`components/`（コンポーネントと `*.stories.tsx`）、`query/`（TanStack Queryの `useQuery` カスタムフック）、`mutation/`（TanStack Queryの `useMutation` カスタムフック）、`read-model/`（valibotでのスキーマ検証・整形ロジックとその `*.spec.ts`）などのサブディレクトリを持つ構成（例: `features/product-management/`）。新規機能もこのパターンに従う。
+- `src/features/<feature-name>/` — 機能単位のディレクトリに、`components/`（コンポーネントと `*.stories.tsx`）、`dto/`（APIレスポンスを検証するvalibotスキーマとリクエストDTOの型）、`query/`（`queryOptions` の定義と、`useQuery` + `select` のカスタムフック）、`mutation/`（TanStack Queryの `useMutation` カスタムフック）、`read-model/`（DTOを表示用の値に変換する関数とその `*.spec.ts`）などのサブディレクトリを持つ構成（例: `features/product-management/`）。新規機能もこのパターンに従う。
 - `src/routes/` — TanStack Routerのファイルベースルーティング定義（`__root.tsx` がルートレイアウト）。ここから `routeTree.gen.ts` が自動生成されるため、生成物は直接編集しない。
 - `src/ui/` — shadcn/ui 由来の再利用可能UIプリミティブ（例: `ui/button.tsx`）。shadcn CLIで追加されるコンポーネントの置き場所（[components.json](apps/web/components.json) の `aliases.ui` 参照）。
-- `src/lib/api/client.ts` — `hono/client` の `hc<AppType>` で作るRPCクライアント（`apiClient`）。型は `@repo/api/app-type` から直接受け取るのでコード生成物は無い。
+- `src/lib/hono/client.ts` — `hono/client` の `hc<AppType>` で作るRPCクライアント（`apiClient`）。型は `@repo/api/app-type` から直接受け取るのでコード生成物は無い。
 - `src/lib/msw/` — MSWのリクエストハンドラ（`handlers.ts`。素の `msw` で定義し、レスポンスの形だけ `InferResponseType` でAPIの型に縛る）と、Node向け（`node.ts`、Vitestのunitテストで使用）・ブラウザ向け（`browser.ts`、`dev-entry.ts` 経由で開発サーバーとStorybookが使用）のセットアップ。ハンドラは1箇所（`handlers.ts`）に定義し、開発サーバー・テスト・Storybookの3箇所で共有する。
 - `src/lib/utils.ts` — `cn()` などの共通ユーティリティ。
 - `src/dev-entry.ts` — 開発サーバー起動時にMSWのService Workerを起動してから `main.tsx` を読み込むエントリポイント。`vite.config.ts` の `dev-entry` プラグインが `USE_MOCK=false` でない限り `index.html` の読み込み先をこちらに差し替える。
@@ -68,7 +68,7 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 
 1. `apps/api/src/features/<name>/schema.ts` にvalibotスキーマを定義し、`route.ts` の `sValidator`（`@hono/standard-validator`）に渡す。
 2. `pnpm --filter @repo/api run build:types`（`pnpm typecheck` や web の `codegen` からも自動実行）で `dist-types/` を更新する。
-3. `apps/web` は `@/lib/api/client` の `apiClient` から補完付きで呼ぶ。
+3. `apps/web` は `@/lib/hono/client` の `apiClient` から補完付きで呼ぶ。
 
 - **ルートはメソッドチェーンで定義する**（[route.ts](apps/api/src/features/product-management/route.ts) 参照）。途中で変数に受け直すとRPCの型が落ちる。同様に `apps/api/src/index.ts` の `.route()` もチェーンで書く。
 - **ステータスコードを明示する**（`c.json(product, 200)` / `c.json(x, 201)`）。クライアント側は `res.status` で分岐して `await res.json()` の型をナローイングするため、省略すると型が絞れない。
@@ -76,7 +76,10 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 - バリデーション失敗時はデフォルトだとvalibotのissueがそのまま返るため、`sValidator` の第3引数のhookで `{ message }` の形に揃える（`param` バリデータにも付けて400のレスポンス形を統一する）。
 - **`hono` のバージョンは `apps/api` と `apps/web` で揃える**。ズレると "excessively deep" 型エラーや型が `any` に落ちる原因になる。`AppType` の補完が効かなくなったときは、バージョン差異・`dist-types/` の未生成・TSサーバーの再起動忘れをこの順で疑う。
 - APIアクセスは `apiClient` 経由で行い、TanStack Queryの `useQuery`/`useMutation` でラップする（`features/<name>/query/` `mutation/` 配下）。リクエスト/レスポンスの型は `hono/client` の `InferRequestType` / `InferResponseType` から引く。
-- APIレスポンスの検証・変形はvalibotのスキーマを `features/<name>/read-model/` に定義し、`safeParse` で行う（transport非依存の層なのでRPCの型とは独立している）。
+- **キャッシュには検証済みのDTOを置く**。レスポンスのスキーマは `features/<name>/dto/` に定義し（表示用の変換は書かない）、`queryFn` で `v.parse` する。一覧に不正な要素が1つでもあれば、除外せず全体をエラーにする。`v.parse` の引数は `unknown` なので、`const json: v.InferInput<typeof Schema> = await res.json()` で受けてAPIの型とのズレを `typecheck` で検出する。
+- **クエリは `queryOptions` で定義する**（`query/product-queries.ts` 参照）。`queryKey` は直書きせず、更新系の invalidate / remove も `xxxQueryOptions().queryKey` を使う。
+- **表示には `select` で作ったReadModelを使う**。カスタムフックは `useQuery({ ...xxxQueryOptions(), select: toXxx })` とし、変換は `read-model/` に普通の関数で書いてプレーンオブジェクトを返す。型は `ReturnType` で導出し、`priceLabel` のような表示用の値だけを持たせる（生の `price` は含めない）。別の形が必要なら、クエリは変えずに変換関数とフックを足す。
+- **更新系ではReadModelを使わない**。フォーム値 → リクエストDTOの変換はフォームのvalibotスキーマの `v.transform` に書く。編集フォームは取得が終わってから描画し、DTOから作った初期値を `defaultValues` に渡す（`useEffect` + `reset` で流し込まない）。
 - モックは `src/lib/msw/handlers.ts` に素の `msw` の `http` ヘルパーで定義する（パスは `/api` を含めたフルパス）。開発サーバー（`dev-entry.ts` → `browser.ts`）、Vitestのunitテスト（`test/setup.ts` → `node.ts`）、Storybook（`.storybook/preview.tsx` の `msw-storybook-addon`）が同じハンドラを参照するため、実装より先にハンドラを追加/更新すると三箇所に反映される。
 
 ### 実APIに繋いで動かす

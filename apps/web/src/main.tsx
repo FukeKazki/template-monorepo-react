@@ -4,6 +4,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { isValiError } from "valibot";
 
 const router = createRouter({ routeTree });
 
@@ -13,7 +14,14 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // DTOの検証エラーは再試行しても直らないため、すぐにエラー表示へ進める
+      retry: (failureCount, error) => !isValiError(error) && failureCount < 3,
+    },
+  },
+});
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

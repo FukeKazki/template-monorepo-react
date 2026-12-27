@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
+import type { CreateProductRequestDto } from "../../dto/product";
 import { useCreateProduct } from "../../mutation/use-create-product";
 import { ProductRegisterFormSchema, type ProductRegisterFormValues } from "./schema";
 
@@ -13,14 +14,14 @@ export const ProductRegisterForm = () => {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<ProductRegisterFormValues>({
+  } = useForm<ProductRegisterFormValues, unknown, CreateProductRequestDto>({
     resolver: valibotResolver(ProductRegisterFormSchema),
     defaultValues: { name: "", price: 0, imageUrl: "" },
   });
 
-  const onSubmit = handleSubmit(async (values) => {
+  const onSubmit = handleSubmit(async (request) => {
     try {
-      await createProduct(values);
+      await createProduct(request);
       reset();
     } catch {
       // 送信エラーは useCreateProduct が返す error で表示するため、ここでは握りつぶす

@@ -1,14 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TaggedError } from "better-result";
-import type { InferRequestType, InferResponseType } from "hono/client";
+import type { InferResponseType } from "hono/client";
 import { apiClient } from "@/lib/hono/client";
+import type { UpdateProductRequestDto } from "../dto/product";
+import type { ProductId } from "../dto/product-id";
+import { productDetailQueryOptions, productListQueryOptions } from "../query/product-queries";
 
 export class UpdateProductError extends TaggedError("UpdateProductError")<{
   cause?: unknown;
 }> {}
 
-type UpdateProductRequest = InferRequestType<(typeof apiClient.products)[":id"]["$put"]>;
-type UpdateProductInput = UpdateProductRequest["json"] & { id: string };
+type UpdateProductInput = UpdateProductRequestDto & { id: ProductId };
 type UpdateProductOutput = InferResponseType<(typeof apiClient.products)[":id"]["$put"], 200>;
 
 const putProduct = async ({ id, ...body }: UpdateProductInput) => {
@@ -27,9 +29,12 @@ export const useUpdateProduct = () => {
     error,
   } = useMutation<UpdateProductOutput, UpdateProductError, UpdateProductInput>({
     mutationFn: putProduct,
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["productList"] });
-      queryClient.invalidateQueries({ queryKey: ["productDetail", data.id] });
+    onSuccess: async (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: productListQueryOptions().queryKey });
+      // 編集フォームはキャッシュのDTOを初期値にするため、更新直後の再編集で古い値が出ないよう再取得を待つ
+      await queryClient.invalidateQueries({
+        queryKey: productDetailQueryOptions(variables.id).queryKey,
+      });
     },
   });
 
