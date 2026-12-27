@@ -12,7 +12,7 @@ colors:
   background: "#ffffff"
   card: "#ffffff"
   ring: "#a3a3a3"
-  error: "#dc2626"
+  error: "#b30009"
 typography:
   h1:
     fontFamily: Geist Variable
@@ -62,13 +62,13 @@ components:
   button-secondary-hover:
     backgroundColor: "{colors.muted}"
   button-destructive:
-    backgroundColor: "oklch(0.577 0.245 27.325 / 0.1)"
+    backgroundColor: "oklch(0.48 0.2 27.5 / 0.1)"
     textColor: "{colors.error}"
     typography: "{typography.body-md}"
     rounded: "{rounded.lg}"
     height: 32px
   button-destructive-hover:
-    backgroundColor: "oklch(0.577 0.245 27.325 / 0.2)"
+    backgroundColor: "oklch(0.48 0.2 27.5 / 0.2)"
   input:
     backgroundColor: "{colors.background}"
     rounded: "{rounded.lg}"
@@ -108,7 +108,7 @@ components:
 - **Muted Foreground (`#737373`):** 補足テキスト・エラー詳細・キャプションに使う低コントラストのグレー
 - **Border (`#e5e5e5`):** 区切り線、入力欄・outlineボタンの枠線
 - **Background / Card (`#ffffff`):** ページ背景とカード面は同値。塗り分けをせず、`border` との組み合わせでのみ面を表現する
-- **Error (`#dc2626`):** エラー文言・削除ボタンに使う唯一の意味的な色。ボタン背景は本色の10%不透明塗り（`oklch(0.577 0.245 27.325 / 0.1)`）に本色文字を乗せる「ソフト」スタイルで、ソリッドな赤背景では使わない
+- **Error (`#b30009`):** エラー文言・削除ボタンに使う唯一の意味的な色。ボタン背景は本色の10%不透明塗り（`oklch(0.48 0.2 27.5 / 0.1)`）に本色文字を乗せる「ソフト」スタイルで、ソリッドな赤背景では使わない。淡色背景（通常10%・ホバー20%、ダークは20%・30%）に乗せても文字のコントラスト比が 4.5:1 以上になるよう、ライトは濃く、ダークは明るく（`oklch(0.808 0.114 19.571)`）している
 
 **未定義の意味色**: `warning` / `success` トークンはこのデザインシステムに存在しない。追加する場合は既存の `error` と同じ「10%淡色塗り + 本色文字」の作法に揃えること。
 
@@ -176,7 +176,7 @@ Level 1 / 3 は未使用。新規コンポーネントで浮遊感を出す場�
 
 **Secondary**（`variant="outline"`）: 背景は透明（実質 `colors.background`）、文字 `colors.foreground`、枠線 `colors.border`。padding / radius / heightはPrimaryと同一。ホバーで `button-secondary-hover`（`colors.muted`）。
 
-**Destructive**（`variant="destructive"`）: ソフト塗り。背景 `oklch(0.577 0.245 27.325 / 0.1)`、文字 `colors.error`。ホバーで不透明度20%に上がる。**ソリッドな赤背景では塗らない**点に注意。
+**Destructive**（`variant="destructive"`）: ソフト塗り。背景 `oklch(0.48 0.2 27.5 / 0.1)`、文字 `colors.error`。ホバーで不透明度20%に上がる。**ソリッドな赤背景では塗らない**点に注意。
 
 ### Inputs
 
@@ -221,7 +221,7 @@ Foreground: #0a0a0a
 Muted Foreground: #737373
 Border: #e5e5e5
 Background: #ffffff
-Error: #dc2626
+Error: #b30009
 Font: "Geist Variable", sans-serif
 Body Size: 14px（モバイルのInputのみ16px）
 Radius: 10px (rounded.lg)
