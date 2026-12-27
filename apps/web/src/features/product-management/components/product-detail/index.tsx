@@ -39,18 +39,16 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
   }
 
   if (error instanceof ProductNotFoundError) {
-    return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
+    return <p className="text-muted-foreground text-sm">{error.message}</p>;
   }
 
-  if (error instanceof InvalidProductDetailError) {
-    return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
-  }
-
-  if (error) {
-    return (
+  // 再取得だけが失敗したときは、取得済みのデータを表示し続ける
+  if (!productDetail) {
+    return error instanceof InvalidProductDetailError ? (
+      <p className="text-destructive text-sm">{error.message}</p>
+    ) : (
       <div role="alert" className="flex flex-col items-start gap-2">
-        <p className="text-destructive">商品詳細の取得に失敗しました。</p>
-        <p className="text-muted-foreground text-sm">{error.message}</p>
+        <p className="text-destructive">{error.message}</p>
         <Button variant="outline" onClick={() => refetch()}>
           再試行
         </Button>
@@ -75,8 +73,7 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
 
       {deleteError && (
         <div role="alert" className="flex flex-col items-start gap-1">
-          <p className="text-destructive">商品の削除に失敗しました。</p>
-          <p className="text-muted-foreground text-sm">{deleteError.message}</p>
+          <p className="text-destructive">{deleteError.message}</p>
         </div>
       )}
 

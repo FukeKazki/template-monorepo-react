@@ -61,8 +61,7 @@ export const ProductRegisterForm = () => {
 
       {error && (
         <div role="alert" className="flex flex-col items-start gap-1">
-          <p className="text-destructive">商品の登録に失敗しました。</p>
-          <p className="text-muted-foreground text-sm">{error.message}</p>
+          <p className="text-destructive">{error.message}</p>
         </div>
       )}
 

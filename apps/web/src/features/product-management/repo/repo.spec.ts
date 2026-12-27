@@ -49,20 +49,16 @@ const operations = [
     method: "post",
     path: "/api/products",
     run: () => createProduct(request),
-    expected: { ...request, id: expect.any(String) },
+    expected: undefined,
     failure: CreateProductError,
-    invalidBody: invalidProduct,
-    invalid: CreateProductError,
   },
   {
     name: "updateProduct",
     method: "put",
     path: "/api/products/:id",
     run: () => updateProduct(id, request),
-    expected: { ...request, id },
+    expected: undefined,
     failure: UpdateProductError,
-    invalidBody: invalidProduct,
-    invalid: UpdateProductError,
   },
   {
     name: "deleteProduct",
@@ -95,15 +91,44 @@ describe.each(operations)("$name", ({ method, path, run, expected, failure, ...r
     expect(await run()).toBeInstanceOf(failure);
   });
 
-  // 削除はレスポンスの本文が無いため対象外
+  // レスポンスの本文を使わない登録・更新・削除は対象外
   if ("invalid" in rest) {
     it("レスポンスの形が不正ならエラーを返す", async () => {
-      const status = method === "post" ? 201 : 200;
-      server.use(http[method](path, () => HttpResponse.json(rest.invalidBody, { status })));
+      server.use(http[method](path, () => HttpResponse.json(rest.invalidBody)));
 
       expect(await run()).toBeInstanceOf(rest.invalid);
     });
   }
+});
+
+describe.each([
+  {
+    name: "createProduct",
+    method: "post",
+    path: "/api/products",
+    status: 201,
+    run: () => createProduct(request),
+  },
+  {
+    name: "updateProduct",
+    method: "put",
+    path: "/api/products/1",
+    status: 200,
+    run: () => updateProduct(id, request),
+  },
+] as const)("$name の送信", ({ method, path, status, run }) => {
+  it("リクエストの内容をそのまま送り、レスポンスの形が不正でも成功として扱う", async () => {
+    let sent: unknown;
+    server.use(
+      http[method](path, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(invalidProduct, { status });
+      }),
+    );
+
+    expect(await run()).toBeUndefined();
+    expect(sent).toEqual(request);
+  });
 });
 
 describe("存在しない商品", () => {

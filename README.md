@@ -12,19 +12,19 @@ apps/
 
 - パッケージマネージャ: pnpm
 - Lint / Format: [oxlint](https://oxc.rs/) / [oxfmt](https://oxc.rs/)
-- `apps/web` と `apps/api` はコードを共有せず、`apps/api/openapi.json`（OpenAPIスキーマ）だけを介して繋がる
+- `apps/web` と `apps/api` は実行時のコードを共有せず、[Hono RPC](https://hono.dev/docs/guides/rpc) の型（`apps/api` が export する `AppType`）だけを介して繋がる
 
 ### apps/web
 
 - [Vite](https://vite.dev/) + [React](https://react.dev/) + TypeScript
 - ルーティング: [TanStack Router](https://tanstack.com/router)（`@tanstack/router-plugin` によるファイルベースルーティング、`src/routes/` 配下から `routeTree.gen.ts` を自動生成）
-- データフェッチ: [TanStack Query](https://tanstack.com/query) + [openapi-fetch](https://openapi-ts.dev/openapi-fetch/)（`apps/api/openapi.json` から `openapi-typescript` で型を生成し、型安全なAPIクライアントとして利用）
+- データフェッチ: [TanStack Query](https://tanstack.com/query) + [Hono RPC](https://hono.dev/docs/guides/rpc)（`hono/client` の `hc<AppType>` を型安全なAPIクライアントとして利用。スキーマファイルやクライアントのコード生成は無い）
 - テーブル: [TanStack Table](https://tanstack.com/table)（`shadcn/ui` のDataTableパターンで利用）
 - スキーマ検証: [valibot](https://valibot.dev/)
 - APIモック: [MSW](https://mswjs.io/)（開発サーバー・テスト・Storybookの3箇所で同じハンドラを共有）
 - スタイリング: [Tailwind CSS](https://tailwindcss.com/)
 - UIコンポーネント: [shadcn/ui](https://ui.shadcn.com/)（[base-ui](https://base-ui.com/) ベース）
-- テスト: [Vitest](https://vitest.dev/)（`unit` プロジェクトはjsdom、`storybook` プロジェクトは[Playwright](https://playwright.dev/)経由の実Chromiumで実行） + [Testing Library](https://testing-library.com/)
+- テスト: [Vitest](https://vitest.dev/)（`unit` プロジェクトはNode。DOMが必要なテストだけファイル単位でjsdomを指定、`storybook` プロジェクトは[Playwright](https://playwright.dev/)経由の実Chromiumで実行） + [Testing Library](https://testing-library.com/)
 - コンポーネントカタログ: [Storybook](https://storybook.js.org/)（a11y / vitest / docs アドオン、msw-storybook-addon導入済み）
 - 本番デプロイ: Cloudflare Workers（Static Assets + `worker/index.ts` の薄いエントリ）
 
@@ -32,7 +32,7 @@ apps/
 
 - [Hono](https://hono.dev/) を使った [Cloudflare Workers](https://workers.cloudflare.com/) 上のAPIサーバー
 - スキーマ検証: [valibot](https://valibot.dev/)
-- OpenAPIドキュメント生成: [hono-openapi](https://github.com/rhinobase/hono-openapi)（`scripts/generate-openapi.ts` で `openapi.json` を出力し、コミット対象とする）
+- `apps/web` への型の提供: Hono RPC（`src/index.ts` が `AppType` を export し、`build:types` で `dist-types/` に型定義を出力）
 
 ## ローカルでの動かし方
 
@@ -50,7 +50,7 @@ USE_MOCK=false pnpm dev         # ターミナル2: MSWを止めてViteのproxy�
 
 - `pnpm lint` — oxlintでlint
 - `pnpm format` / `pnpm format:check` — oxfmtでフォーマット / チェック
-- `pnpm typecheck` — 各ワークスペースの型チェック（内部で `apps/api/openapi.json` からの型生成を実行）
+- `pnpm typecheck` — 各ワークスペースの型チェック（内部で `apps/api` の型定義 `dist-types/` を出力し、`apps/web` がそれを読む）
 - `pnpm build` — 各ワークスペースのビルド
 - `pnpm test` — 各ワークスペースのテスト（Vitestの `unit` + `storybook` プロジェクトを実行。CIでは `unit` のみ実行）
 - `pnpm --filter @repo/web storybook` — Storybookの起動

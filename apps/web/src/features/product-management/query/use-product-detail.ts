@@ -6,7 +6,8 @@ import {
   type ProductEditFormValues,
   toProductEditFormValues,
 } from "../form-model/product-edit-form";
-import type { FetchProductDetail } from "../port/fetch-product-detail";
+import { type FetchProductDetail, InvalidProductDetailError } from "../port/fetch-product-detail";
+import { ProductNotFoundError } from "../port/product-not-found-error";
 import { productKeys } from "./product-keys";
 import { type ProductDetail, toProductDetail } from "../read-model/product-detail";
 import { fetchProductDetail } from "../repo/fetch-product-detail";
@@ -18,7 +19,10 @@ const productDetailQueryOptions = (id: ProductId) =>
   queryOptions<ProductDto, ProductDetailError, ProductDto, ReturnType<typeof productKeys.detail>>({
     queryKey: productKeys.detail(id),
     queryFn: async () => throwIfError(await fetchProductDetail(id)),
-    retry: false,
+    // 見つからない・形が不正な場合は再試行しても直らないため、すぐにエラー表示へ進める
+    retry: (failureCount, error) =>
+      !(error instanceof ProductNotFoundError || error instanceof InvalidProductDetailError) &&
+      failureCount < 3,
   });
 
 export const useProductDetail = (

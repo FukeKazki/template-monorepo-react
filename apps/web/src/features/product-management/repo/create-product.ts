@@ -1,6 +1,4 @@
-import * as v from "valibot";
 import { apiClient } from "@/lib/hono/client";
-import { ProductDtoSchema } from "../dto/product";
 import { type CreateProduct, CreateProductError } from "../port/create-product";
 
 export const createProduct: CreateProduct = async (request) => {
@@ -9,9 +7,8 @@ export const createProduct: CreateProduct = async (request) => {
     if (res.status !== 201) {
       return new CreateProductError({ cause: await res.json() });
     }
-    const json: v.InferInput<typeof ProductDtoSchema> = await res.json();
-    const result = v.safeParse(ProductDtoSchema, json);
-    return result.success ? result.output : new CreateProductError({ cause: result.issues });
+    // 保存は済んでいるため、本文の形が不正でも失敗にしない（失敗と見せると二重送信につながる）
+    return undefined;
   } catch (cause) {
     return new CreateProductError({ cause });
   }

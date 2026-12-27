@@ -33,17 +33,16 @@ export const ProductEditForm = ({ productId }: ProductEditFormProps) => {
   }
 
   if (error instanceof ProductNotFoundError) {
-    return <p className="text-muted-foreground text-sm">商品が見つかりませんでした。</p>;
+    return <p className="text-muted-foreground text-sm">{error.message}</p>;
   }
 
   if (error instanceof InvalidProductDetailError) {
-    return <p className="text-destructive text-sm">商品データの形式が不正なため表示できません。</p>;
+    return <p className="text-destructive text-sm">{error.message}</p>;
   }
 
   return (
     <div role="alert" className="flex flex-col items-start gap-2">
-      <p className="text-destructive">商品詳細の取得に失敗しました。</p>
-      <p className="text-muted-foreground text-sm">{error.message}</p>
+      <p className="text-destructive">{error.message}</p>
       <Button variant="outline" onClick={() => refetch()}>
         再試行
       </Button>
@@ -116,8 +115,7 @@ const ProductEditFormFields = ({ productId, defaultValues }: ProductEditFormFiel
 
       {updateError && (
         <div role="alert" className="flex flex-col items-start gap-1">
-          <p className="text-destructive">商品の更新に失敗しました。</p>
-          <p className="text-muted-foreground text-sm">{updateError.message}</p>
+          <p className="text-destructive">{updateError.message}</p>
         </div>
       )}
 

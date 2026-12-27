@@ -1,6 +1,4 @@
-import * as v from "valibot";
 import { apiClient } from "@/lib/hono/client";
-import { ProductDtoSchema } from "../dto/product";
 import { ProductNotFoundError } from "../port/product-not-found-error";
 import { type UpdateProduct, UpdateProductError } from "../port/update-product";
 
@@ -13,9 +11,8 @@ export const updateProduct: UpdateProduct = async (id, request) => {
     if (res.status !== 200) {
       return new UpdateProductError({ cause: await res.json() });
     }
-    const json: v.InferInput<typeof ProductDtoSchema> = await res.json();
-    const result = v.safeParse(ProductDtoSchema, json);
-    return result.success ? result.output : new UpdateProductError({ cause: result.issues });
+    // 保存は済んでいるため、本文の形が不正でも失敗にしない（失敗と見せると二重送信につながる）
+    return undefined;
   } catch (cause) {
     return new UpdateProductError({ cause });
   }

@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ErrorOf, throwIfError } from "@/lib/tanstack-query/throw-if-error";
-import type { ProductDto } from "../dto/product";
 import type { ProductId } from "../dto/product-id";
 import {
   type ProductEditFormValues,
@@ -15,7 +14,7 @@ type UpdateProductInput = { id: ProductId; values: ProductEditFormValues };
 export const useUpdateProduct = () => {
   const queryClient = useQueryClient();
   const { mutateAsync, isPending, error } = useMutation<
-    ProductDto,
+    undefined,
     ErrorOf<UpdateProduct>,
     UpdateProductInput
   >({
