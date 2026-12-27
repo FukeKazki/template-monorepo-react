@@ -78,17 +78,16 @@ pnpm workspaces によるモノレポ。ワークスペース対象は `apps/*`�
 - ルートのパスは `apps/api` 側では**ルート直下**（`/products`）に定義する。`apiClient` の baseUrl（`origin + /api`）が `/api` を前置する前提のため、api側に `basePath("/api")` を付けると二重になる。
 - バリデーション失敗時はデフォルトだとvalibotのissueがそのまま返るため、`sValidator` の第3引数のhookで `{ message }` の形に揃える（`param` バリデータにも付けて400のレスポンス形を統一する）。
 - **`hono` のバージョンは `apps/api` と `apps/web` で揃える**。ズレると "excessively deep" 型エラーや型が `any` に落ちる原因になる。`AppType` の補完が効かなくなったときは、バージョン差異・`dist-types/` の未生成・TSサーバーの再起動忘れをこの順で疑う。
-- **失敗はthrowせず、戻り値のunionで返す**。エラーは `class XxxError extends TaggedError("XxxError")<{...}> {}`（`better-result`）で `error/` に定義し、画面に出す文言を `override readonly message = "..."` で持たせる（コンポーネントは文言を直書きせず `error.message` を表示する）。classを使うのはエラーだけで、DTO・ReadModel・フォーム値などは型と関数で書く。コンポーネントでは `instanceof` で見分ける。
-- **API呼び出しは `repo/` に置く**。1操作1ファイルで `apiClient` を直接importし、戻り値の型を明示する（`async (id: ProductId): Promise<ProductDto | ProductNotFoundError | ...> => {...}`）。引数と戻り値はDTOとエラー、IDは `ProductId` とし、Hono RPCの型を外に出さない。`query/` と `mutation/` は `repo/` の関数を直接importし、`throwIfError`（`src/lib/better-result/`）で戻り値のエラーをTanStack Queryのthrowに変換する。
-- **キャッシュには検証済みのDTOを置く**。レスポンスのスキーマは `features/<name>/dto/` に定義し（表示用の変換は書かない）、`repo/` で `v.safeParse` する。失敗したら `InvalidXxxError` を返す。登録・更新・削除はステータスだけで成否を決め、本文は検証しない（保存済みなのに失敗と見せると二重送信につながるため。戻り値は `undefined | XxxError`）。一覧に不正な要素が1つでもあれば、除外せず全体をエラーにする。`v.safeParse` の引数は `unknown` なので、`const json: v.InferInput<typeof Schema> = await res.json()` で受けてAPIの型とのズレを `typecheck` で検出する。
-- **`query/` は `useQuery` を使うフック、`mutation/` は `useMutation` を使うフック、`repo/` はTanStack Queryに依存しないAPI呼び出し**とする。`queryOptions` は使うフックと同じファイル（`query/use-xxx.ts`）に定義し、exportしない。クエリキーは `query/product-keys.ts` の `productKeys` にまとめる。キーは直書きせず、`queryOptions` も更新系の invalidate / remove も `productKeys` を使う。取得の `retry` は、再試行しても直らないエラー（見つからない・形が不正）だけを除いて3回までとする。取得済みのデータがあれば、再取得に失敗しても表示し続ける。
-- **表示には `select` で作ったReadModelを使う**。カスタムフックは `useQuery({ ...xxxQueryOptions(), select: toXxx })` とし、変換は `read-model/` に普通の関数で書いてプレーンオブジェクトを返す。型は `ReturnType` で導出せずに明示的に定義し、変換関数の戻り値に注釈する（`(dto: ProductDto): ProductDetail =>`）。`priceLabel` のような表示用の値だけを持たせる（生の `price` は含めない）。別の形が必要なら、クエリは変えずに変換関数とフックを足す。
-- **更新系ではReadModelを使わない**。フォームのスキーマ・値の型・変換は `form-model/` に置く。編集フォームの初期値は、詳細表示と同じクエリから `select: toProductEditFormValues` で受け取る（`useProductEditFormValues`）。取得が終わってからフォームを描画して `defaultValues` に渡す（`useEffect` + `reset` で流し込まない）。検証済みのフォーム値は更新系のフックにそのまま渡し、フックが `toUpdateProductRequestDto` などでリクエストDTOに変換する。
-- **依存は `components/` → `query/`・`mutation/` → `repo/` → `error/`・`dto/` の一方向にする**（`query/` と `mutation/` は `read-model/`・`form-model/`・`error/`・`dto/` も使い、`mutation/` は `query/` の `productKeys` も使う。`read-model/` と `form-model/` は `dto/` だけに、`error/` は `dto/` のIDだけに依存する）。コンポーネントは `query/` と `mutation/` のフックを使い、`useQuery`・`useMutation`・`productKeys`・`repo/` を直接使わない。`error/` のエラー、`read-model/`・`form-model/` の型、`ProductId` 型は参照してよい。`dto/` のそれ以外（`dto/product` など）は、APIの形が画面に漏れるため参照しない。コンポーネントからの `@tanstack/react-query`・`repo/`・`dto/`（`*-id` を除く）のimportは、oxlint の `no-restricted-imports`（[.oxlintrc.json](.oxlintrc.json) の `overrides`）がエラーにする。
-- **コンポーネントはcontainerとpresentationに分ける**。`index.tsx`（container）が `query/`・`mutation/` のフック、`useForm`、画面遷移を呼び、読み込み中・エラー・表示のどれを出すかを決める。表示は `presentation.tsx`（取得できたとき）・`loading.tsx`（読み込み中）・`error.tsx`（取得の失敗）に分け、propsだけで描画する。取得がないコンポーネントには `loading.tsx` と `error.tsx` を置かない。表示側では `query/`・`mutation/` のフックや `useForm`・`useNavigate` を使わない。Storyは `index.tsx` に対して書き、状態はMSWのレスポンスで作る。表示側のファイル単体のStoryは書かない。
-- モックは `features/<name>/msw/` に置く。`handlers.ts` に素の `msw` の `http` ヘルパーでハンドラを定義し（パスは `/api` を含めたフルパス）、`src/lib/msw/handlers.ts` に登録する。例データは `examples.ts` に分け、変数名は `PRODUCT_EXAMPLES` のようにUPPER_SNAKE_CASEとし、`InferResponseType` でAPIの型に縛る。Storyとテストも同じ例データをimportする。
-- **ハンドラは状態を持たない**。登録・更新・削除はリクエストと例データだけからレスポンスを返し、結果を次の取得に反映しない（`pnpm dev` のモックでも、登録した商品は一覧に出ない）。反映を確かめるテストは、そのテストの中で `server.use` を使って状態を持つハンドラに差し替える（`src/test/product-management.spec.tsx`）。
-- 開発サーバー（`dev-entry.ts` → `browser.ts`）、Vitestのunitテスト（`test/setup.ts` → `node.ts`）、Storybook（`.storybook/preview.tsx` の `msw-storybook-addon`）が同じハンドラを参照するため、実装より先にハンドラを追加/更新すると三箇所に反映される。
+
+`apps/web` 側の方針は、次の skill にある。該当するファイルを編集する前に必ず読む。
+
+| 編集するもの                                                                | skill                                                                             |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| API の呼び出し、TanStack Query のフック、DTO・ReadModel・フォーム値、エラー | `/data-fetching`（[SKILL.md](.agents/skills/data-fetching/SKILL.md)）             |
+| `features/*/components/` のコンポーネントと Story                           | `/component-structure`（[SKILL.md](.agents/skills/component-structure/SKILL.md)） |
+| `features/*/msw/` のモック、テストや Story でのレスポンスの差し替え         | `/msw-mocks`（[SKILL.md](.agents/skills/msw-mocks/SKILL.md)）                     |
+
+この3つは `.agents/skills/` に実体を置き、`.claude/skills/` からシンボリックリンクで参照する。方針を変えるときは skill を直し、このファイルには書き写さない。
 
 ### 実APIに繋いで動かす
 

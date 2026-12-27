@@ -36,9 +36,12 @@ workflow:
     max_iterations: 20
     timeout_seconds: 3600
 
-  # AGENTS.md（リポジトリの規約）を全エージェントのプロンプトに前置する
+  # AGENTS.md（リポジトリの規約）と、apps/web の方針の skill を全エージェントのプロンプトに前置する
   instructions:
     - !file ../../AGENTS.md
+    - !file ../../.agents/skills/data-fetching/SKILL.md
+    - !file ../../.agents/skills/component-structure/SKILL.md
+    - !file ../../.agents/skills/msw-mocks/SKILL.md
 
 agents:
   - name: resolve_working_dir
