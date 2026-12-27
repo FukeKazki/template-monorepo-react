@@ -15,13 +15,13 @@ describe("toProductList", () => {
         id: "1",
         name: "Product A",
         imageUrl: "https://example.com/product-a.jpg",
-        priceLabel: "￥1,000",
+        priceLabel: "￥1,000（税込）",
       },
       {
         id: "2",
         name: "Product B",
         imageUrl: "https://example.com/product-b.jpg",
-        priceLabel: "￥2,000",
+        priceLabel: "￥2,000（税込）",
       },
     ]);
   });

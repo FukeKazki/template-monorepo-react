@@ -17,7 +17,7 @@ export const Default: Story = {
     const canvas = within(canvasElement);
 
     await userEvent.type(canvas.getByLabelText("商品名"), "新商品");
-    await userEvent.type(canvas.getByLabelText("価格"), "1000");
+    await userEvent.type(canvas.getByLabelText("価格（税込）"), "1000");
     await userEvent.type(canvas.getByLabelText("画像URL"), "https://picsum.photos/seed/new/100");
     await userEvent.click(canvas.getByRole("button", { name: "登録する" }));
 
@@ -29,9 +29,12 @@ export const ValidationError: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
+    await userEvent.clear(canvas.getByLabelText("価格（税込）"));
+    await userEvent.type(canvas.getByLabelText("価格（税込）"), "1.5");
     await userEvent.click(canvas.getByRole("button", { name: "登録する" }));
 
     await expect(canvas.findByText("商品名を入力してください")).resolves.toBeInTheDocument();
+    await expect(canvas.findByText("価格は整数で入力してください")).resolves.toBeInTheDocument();
     await expect(canvas.findByText("画像URLを入力してください")).resolves.toBeInTheDocument();
   },
 };
@@ -48,7 +51,7 @@ export const SubmitError: Story = {
     const canvas = within(canvasElement);
 
     await userEvent.type(canvas.getByLabelText("商品名"), "新商品");
-    await userEvent.type(canvas.getByLabelText("価格"), "1000");
+    await userEvent.type(canvas.getByLabelText("価格（税込）"), "1000");
     await userEvent.type(canvas.getByLabelText("画像URL"), "https://picsum.photos/seed/new/100");
     await userEvent.click(canvas.getByRole("button", { name: "登録する" }));
 

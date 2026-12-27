@@ -16,7 +16,7 @@ describe("toProductDetail", () => {
       id: "1",
       name: "Product A",
       imageUrl: "https://example.com/product-a.jpg",
-      priceLabel: "￥1,000",
+      priceLabel: "￥1,000（税込）",
     });
   });
 });

@@ -3,4 +3,4 @@ const priceFormatter = new Intl.NumberFormat("ja-JP", {
   currency: "JPY",
 });
 
-export const toPriceLabel = (price: number): string => priceFormatter.format(price);
+export const toPriceLabel = (price: number): string => `${priceFormatter.format(price)}（税込）`;

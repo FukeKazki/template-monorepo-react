@@ -22,7 +22,7 @@ export const ProductRegisterFormPresentation = ({
   onSubmit,
 }: ProductRegisterFormPresentationProps) => {
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="product-register-name">商品名</Label>
         <Input id="product-register-name" aria-invalid={!!errors.name} {...register("name")} />
@@ -30,7 +30,7 @@ export const ProductRegisterFormPresentation = ({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product-register-price">価格</Label>
+        <Label htmlFor="product-register-price">価格（税込）</Label>
         <Input
           id="product-register-price"
           type="number"
