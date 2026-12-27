@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import * as v from "valibot";
 import { defaultProducts } from "@/lib/msw/handlers";
@@ -132,5 +132,38 @@ export const KeepInputOnRefetch: Story = {
     });
 
     await expect(canvas.getByLabelText("商品名")).toHaveValue("入力中の商品名");
+  },
+};
+
+export const Loading: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      http.get("/api/products/:id", async () => {
+        await delay("infinite");
+        return HttpResponse.json(defaultProducts[0]!);
+      }),
+    );
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.findByText("読み込み中...")).resolves.toBeInTheDocument();
+  },
+};
+
+export const Retry: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      http.get("/api/products/:id", () =>
+        HttpResponse.json({ message: "Internal Server Error" }, { status: 500 }),
+      ),
+    );
+  },
+  play: async ({ canvas, msw, userEvent }) => {
+    const retryButton = await canvas.findByRole("button", { name: "再試行" });
+    await expect(canvas.getByText("商品詳細の取得に失敗しました。")).toBeInTheDocument();
+
+    msw.use(http.get("/api/products/:id", () => HttpResponse.json(defaultProducts[0]!)));
+    await userEvent.click(retryButton);
+
+    await expect(canvas.findByLabelText("商品名")).resolves.toHaveValue(defaultProducts[0]!.name);
   },
 };

@@ -84,3 +84,22 @@ export const FetchError: Story = {
     await expect(canvas.findByText("商品一覧の取得に失敗しました。")).resolves.toBeInTheDocument();
   },
 };
+
+export const Retry: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      http.get("/api/products", () =>
+        HttpResponse.json({ message: "Internal Server Error" }, { status: 500 }),
+      ),
+    );
+  },
+  play: async ({ canvas, msw, userEvent }) => {
+    const retryButton = await canvas.findByRole("button", { name: "再試行" });
+    await expect(canvas.getByText("商品一覧の取得に失敗しました。")).toBeInTheDocument();
+
+    msw.use(http.get("/api/products", () => HttpResponse.json(defaultProducts)));
+    await userEvent.click(retryButton);
+
+    await expect(canvas.findByText(defaultProducts[0]!.name)).resolves.toBeInTheDocument();
+  },
+};
