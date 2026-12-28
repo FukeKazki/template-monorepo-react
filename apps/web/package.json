@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.0",
     "@fukke0906/definefn": "^0.1.0",
     "@hookform/resolvers": "^7.0.29",
     "@repo/api": "workspace:*",
